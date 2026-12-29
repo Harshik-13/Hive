@@ -12,9 +12,9 @@ This is the **Hive (workspace attendance) system** — NOT a hostel meal attenda
 
 - `docs/V1_REDESIGN_PLAN.md` — Authoritative Hive V1 redesign plan (Phases 0–5)
 - `docs/STATE.md` — Live project state (evidence-based)
-- `ARCHITECTURE.md` — System architecture & domain model
-- `PRINCIPLES.md` — Engineering principles & security
-- `CHANGELOG.md` — Engineering history
+- `docs/ARCHITECTURE.md` — System architecture & domain model
+- `docs/PRINCIPLES.md` — Engineering principles & security
+- `docs/CHANGELOG.md` — Engineering history
 - `AGENTS.md` — This file: agent conventions
 
 ## Key Directives
@@ -39,7 +39,7 @@ Mandatory post-task loop — every task, no matter how small:
 
 ```
 IMPLEMENT → TEST → SECURITY CHECK → RECONCILE ALL AFFECTED MARKDOWN →
-UPDATE docs/STATE.md → UPDATE CHANGELOG.md → VERIFY CONSISTENCY → COMMIT
+UPDATE docs/STATE.md → UPDATE docs/CHANGELOG.md → VERIFY CONSISTENCY → COMMIT
 ```
 
 1. Verify existing functionality is preserved and run available builds/tests.
@@ -50,7 +50,7 @@ UPDATE docs/STATE.md → UPDATE CHANGELOG.md → VERIFY CONSISTENCY → COMMIT
    - `RUNTIME_VERIFIED` — actually executed and observed
    - `USER_VERIFIED` — explicitly confirmed by user
    - `BLOCKED` / `PARTIAL` / `NOT VERIFIED`
-4. Reconcile affected Markdown docs (`docs/STATE.md`, `CHANGELOG.md`, `ARCHITECTURE.md` if architecture changed).
+4. Reconcile affected Markdown docs (`docs/STATE.md`, `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md` if architecture changed).
 5. Commit completed work and its doc updates together as a single coherent commit (unless the user explicitly says not to). Never commit secrets or `.env` files.
 
 ## Common Terms Mapping

@@ -33,6 +33,6 @@ A role-based platform that records student attendance and optional daily work ac
 
 - `docs/V1_REDESIGN_PLAN.md` — Authoritative V1 redesign plan (Phases 0–5)
 - `docs/STATE.md` — Live evidence-based status
-- `ARCHITECTURE.md` — Architecture & API surface
-- `PRINCIPLES.md` — Engineering & security principles
-- `CHANGELOG.md` — Version history
+- `docs/ARCHITECTURE.md` — Architecture & API surface
+- `docs/PRINCIPLES.md` — Engineering & security principles
+- `docs/CHANGELOG.md` — Version history

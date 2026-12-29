@@ -129,13 +129,13 @@ npm test    # 192 tests across 15 suites (frontend: 15 tests across 3 suites)
 
 | File | Purpose |
 |------|---------|
-| `ARCHITECTURE.md` | System architecture and domain model |
-| `DESIGN.md` | Design system tokens, components, and rules |
-| `PRINCIPLES.md` | Engineering principles and security |
+| `docs/ARCHITECTURE.md` | System architecture and domain model |
+| `docs/DESIGN.md` | Design system tokens, components, and rules |
+| `docs/PRINCIPLES.md` | Engineering principles and security |
 | `AGENTS.md` | Conventions for AI agents |
 | `docs/V1_REDESIGN_PLAN.md` | Hive V1 redesign & phased implementation plan |
 | `docs/STATE.md` | Live project status (evidence-based) |
-| `CHANGELOG.md` | Version history and notable changes |
+| `docs/CHANGELOG.md` | Version history and notable changes |
 
 ---
 
