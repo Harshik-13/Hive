@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, type FormEvent } from 'react';
 import { useScanner, type ScanMode } from '../hooks/useScanner';
 import CameraScanner from '../components/scanner/CameraScanner';
 
@@ -45,6 +45,7 @@ const MODES: { key: ScanMode; label: string }[] = [
 export default function Scanner() {
   const { lastResult, isProcessing, mode, setMode, handleScan, dismissResult } = useScanner();
   const [cameraActive, setCameraActive] = useState(false);
+  const [manualRoll, setManualRoll] = useState('');
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
 
   useEffect(() => {
@@ -62,6 +63,14 @@ export default function Scanner() {
     await handleScan(barcode, clientEventId);
   }, [handleScan]);
 
+  const handleManualSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = manualRoll.trim();
+    if (!cleaned || isProcessing) return;
+    setManualRoll('');
+    await handleScan(cleaned);
+  };
+
   useEffect(() => {
     if (!lastResult) return;
     if (lastResult.success) {
@@ -78,50 +87,51 @@ export default function Scanner() {
     ['DUPLICATE_SCAN', 'ALREADY_ACTIVE', 'NO_ACTIVE_SESSION', 'OFFLINE'].includes(lastResult.data.error);
 
   return (
-    <div style={{ maxWidth: 520, margin: '0 auto', paddingBottom: 20 }}>
-      {/* Optional scan mode selector */}
-      <div className="hive-chip-row" role="group" aria-label="Scan mode" style={{ marginTop: 4, marginBottom: 12 }}>
-        {MODES.map((m) => (
-          <button
-            key={m.key}
-            type="button"
-            className={`hive-chip${mode === m.key ? ' active' : ''}`}
-            aria-pressed={mode === m.key}
-            onClick={() => setMode(m.key)}
-            style={{ flex: 1, textAlign: 'center' }}
-          >
-            {m.label}
-          </button>
-        ))}
+    <div style={{ maxWidth: 420, margin: '0 auto', paddingBottom: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Segmented mode toggle — exact Stitch layout */}
+      <div
+        role="tablist"
+        aria-label="Scan mode"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: 4,
+          padding: 4,
+          background: 'var(--surface-alt)',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--line)',
+        }}
+      >
+        {MODES.map((m) => {
+          const active = mode === m.key;
+          return (
+            <button
+              key={m.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMode(m.key)}
+              style={{
+                height: 32,
+                borderRadius: 'var(--radius-sm)',
+                border: active ? '1px solid var(--line)' : '1px solid transparent',
+                background: active ? 'var(--surface)' : 'transparent',
+                color: active ? 'var(--ink)' : 'var(--ink-soft)',
+                fontSize: 13,
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              {m.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Scan Viewport */}
-      <div
-        className="hive-scanner-viewport"
-        style={{
-          border: '1.5px dashed var(--line)',
-          cursor: cameraActive ? 'default' : 'pointer',
-          padding: cameraActive ? 0 : undefined,
-          overflow: 'hidden',
-        }}
-        onClick={(e) => {
-          if (!cameraActive || e.target === e.currentTarget) {
-            setCameraActive((v) => !v);
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setCameraActive((v) => !v);
-          }
-        }}
-        tabIndex={cameraActive ? -1 : 0}
-        role={cameraActive ? undefined : 'button'}
-        aria-label={cameraActive ? 'Camera scanner active' : 'Activate camera to scan student ID'}
-      >
+      {/* Viewfinder — exact Stitch dark charcoal box with white corner brackets */}
+      <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {cameraActive ? (
-          <div style={{ width: '100%' }}>
+          <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--line)', background: '#171717' }}>
             <CameraScanner onScan={handleScanWithFeedback} enabled={!isProcessing} />
             <button
               type="button"
@@ -134,7 +144,7 @@ export default function Scanner() {
                 borderTop: '1px solid var(--line)',
                 color: 'var(--ink-soft)',
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 500,
                 cursor: 'pointer',
               }}
             >
@@ -142,95 +152,146 @@ export default function Scanner() {
             </button>
           </div>
         ) : (
-          <>
-            <div className="hive-scan-icon-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8" />
-                <path d="M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16" />
-                <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8" />
-                <path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" />
-              </svg>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Activate camera to scan student barcode ID"
+            onClick={() => setCameraActive(true)}
+            onKeyDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setCameraActive(true);
+              }
+            }}
+            style={{
+              position: 'relative',
+              height: 240,
+              background: '#171717',
+              borderRadius: 'var(--radius-lg)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              overflow: 'hidden',
+              padding: 24,
+            }}
+          >
+            <div style={{ position: 'relative', width: 192, height: 128 }}>
+              <span style={{ position: 'absolute', top: 0, left: 0, width: 20, height: 20, borderTop: '2px solid #fff', borderLeft: '2px solid #fff', borderTopLeftRadius: 4 }} aria-hidden="true" />
+              <span style={{ position: 'absolute', top: 0, right: 0, width: 20, height: 20, borderTop: '2px solid #fff', borderRight: '2px solid #fff', borderTopRightRadius: 4 }} aria-hidden="true" />
+              <span style={{ position: 'absolute', bottom: 0, left: 0, width: 20, height: 20, borderBottom: '2px solid #fff', borderLeft: '2px solid #fff', borderBottomLeftRadius: 4 }} aria-hidden="true" />
+              <span style={{ position: 'absolute', bottom: 0, right: 0, width: 20, height: 20, borderBottom: '2px solid #fff', borderRight: '2px solid #fff', borderBottomRightRadius: 4 }} aria-hidden="true" />
+              <span style={{ position: 'absolute', left: 8, right: 8, top: '50%', height: 1, background: '#fff', opacity: 0.4 }} aria-hidden="true" />
             </div>
-            <h3>Tap to Scan</h3>
-            <p>
-              {mode === 'entry'
-                ? 'Entry mode — checks students in'
-                : mode === 'exit'
-                  ? 'Exit mode — checks students out'
-                  : 'Auto mode — marks entry or exit'}
-            </p>
-          </>
+          </div>
         )}
-      </div>
+        <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-soft)', textAlign: 'center', margin: 0 }}>
+          {cameraActive ? 'Point at student barcode ID' : 'Tap viewfinder to scan student barcode ID'}
+        </p>
+      </section>
 
-      {/* Offline warning */}
+      {/* Manual roll lookup — always visible per Stitch */}
+      <form onSubmit={handleManualSubmit} aria-label="Manual roll lookup" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input
+          type="text"
+          value={manualRoll}
+          onChange={(e) => setManualRoll(e.target.value)}
+          placeholder="22071A05__"
+          aria-label="Student roll number"
+          autoCapitalize="characters"
+          style={{
+            flex: 1,
+            height: 40,
+            padding: '0 12px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--surface)',
+            color: 'var(--ink)',
+            border: '1px solid var(--line-strong)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 13,
+          }}
+        />
+        <button
+          type="submit"
+          disabled={!manualRoll.trim() || isProcessing}
+          style={{
+            height: 40,
+            padding: '0 16px',
+            borderRadius: 'var(--radius-md)',
+            background: '#171717',
+            color: '#fff',
+            border: 'none',
+            fontSize: 13,
+            fontWeight: 500,
+            cursor: !manualRoll.trim() || isProcessing ? 'not-allowed' : 'pointer',
+            opacity: !manualRoll.trim() || isProcessing ? 0.5 : 1,
+            flexShrink: 0,
+          }}
+        >
+          Lookup
+        </button>
+      </form>
+
+      {/* Reactive offline notice */}
       {!isOnline && (
-        <div className="hive-alert-error" role="status" aria-live="assertive" style={{ marginTop: 12 }}>
+        <div className="hive-alert-error" role="status" aria-live="assertive" style={{ fontSize: 13 }}>
           Offline — connect to the internet to record attendance.
         </div>
       )}
 
-      {/* Result card */}
-      <div className="hive-section-title">Scan result</div>
-      <div className="hive-card" style={{ padding: 18 }}>
-        {isProcessing ? (
-          <div className="hive-loading" role="status">Recording scan...</div>
-        ) : lastResult ? (
-          <div role="status" aria-live="polite">
-            {lastResult.success ? (
-              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                <div
-                  className="hive-result-icon"
-                  style={{
-                    background: 'var(--green-tint)',
-                    color: 'var(--green)',
-                    flexShrink: 0,
-                  }}
+      {/* Result card — exact Stitch hairline card with mono footer */}
+      {(isProcessing || lastResult) && (
+        <section
+          role="status"
+          aria-live="polite"
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--line)',
+            borderRadius: 'var(--radius-md)',
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          {isProcessing ? (
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, color: 'var(--ink-soft)' }}>Recording scan...</div>
+          ) : lastResult?.success ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', flexShrink: 0 }} aria-hidden="true" />
+                  <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--green)' }}>
+                    {lastResult.data.code === 'SUCCESS_ENTRY' ? 'Entry recorded' : 'Exit recorded'}
+                    {lastResult.data.idempotentReplay ? ' (replay)' : ''}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissResult}
+                  style={{ background: 'none', border: 'none', padding: 0, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--primary)', cursor: 'pointer' }}
                 >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: 16, color: 'var(--green)' }}>
-                    {lastResult.data.code === 'SUCCESS_ENTRY' ? 'Entry Recorded' : 'Exit Recorded (Completed)'}
-                    {lastResult.data.idempotentReplay ? ' · Duplicate replay ignored' : ''}
-                  </div>
-                  <div style={{ fontSize: 14, fontWeight: 500, marginTop: 2 }}>
-                    {lastResult.data.studentName}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }}>
-                    {lastResult.data.studentRoll}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--ink-soft)', marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
-                    In: {new Date(lastResult.data.entryTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                    {lastResult.data.exitTime
-                      ? ` · Out: ${new Date(lastResult.data.exitTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-                      : ''}
-                  </div>
-                </div>
-                <button type="button" className="hive-icon-btn ghost" onClick={dismissResult} aria-label="Dismiss result">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 16, height: 16 }}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                  Dismiss
                 </button>
               </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                <div
-                  className="hive-result-icon"
-                  style={{
-                    background: isWarning ? 'var(--amber-tint)' : 'var(--red-tint)',
-                    color: isWarning ? 'var(--amber)' : 'var(--red)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" />
-                    <line x1="12" y1="8" x2="12" y2="12" />
-                    <circle cx="12" cy="16" r="0.5" fill="currentColor" />
-                  </svg>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 600, fontSize: 15, color: isWarning ? 'var(--amber)' : 'var(--red)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)' }}>{lastResult.data.studentName}</span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>
+                  {lastResult.data.studentRoll} · {new Date(lastResult.data.entryTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {lastResult.data.exitTime ? ` – ${new Date(lastResult.data.exitTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+                </span>
+              </div>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-faint)', paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                Session #{lastResult.data.sessionId} · {lastResult.data.sessionStatus === 'active' ? 'Active (category optional)' : 'Completed'}
+              </span>
+            </>
+          ) : lastResult ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: isWarning ? 'var(--amber)' : 'var(--red)', flexShrink: 0 }} aria-hidden="true" />
+                  <span style={{ fontSize: 13, fontWeight: 500, color: isWarning ? 'var(--amber)' : 'var(--red)' }}>
                     {lastResult.data.error === 'DUPLICATE_SCAN'
                       ? 'Duplicate scan suppressed'
                       : lastResult.data.error === 'ALREADY_ACTIVE'
@@ -240,23 +301,21 @@ export default function Scanner() {
                           : lastResult.data.error === 'OFFLINE'
                             ? 'Offline'
                             : 'Scan rejected'}
-                  </div>
-                  <div style={{ fontSize: 13.5, color: 'var(--ink-soft)', marginTop: 2 }}>
-                    {lastResult.data.message}
-                  </div>
+                  </span>
                 </div>
-                <button type="button" className="hive-icon-btn ghost" onClick={dismissResult} aria-label="Dismiss result">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: 16, height: 16 }}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                <button
+                  type="button"
+                  onClick={dismissResult}
+                  style={{ background: 'none', border: 'none', padding: 0, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-soft)', cursor: 'pointer' }}
+                >
+                  Dismiss
                 </button>
               </div>
-            )}
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', color: 'var(--ink-faint)', fontSize: 13.5, padding: '8px 0' }}>
-            Scan a student roll-number barcode to record entry or exit.
-          </div>
-        )}
-      </div>
+              <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', margin: 0 }}>{lastResult.data.message}</p>
+            </>
+          ) : null}
+        </section>
+      )}
     </div>
   );
 }

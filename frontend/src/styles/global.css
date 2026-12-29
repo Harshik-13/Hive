@@ -694,25 +694,25 @@ textarea:focus-visible,
 .hive-switch input:checked ~ .track { background: var(--primary); }
 .hive-switch input:checked ~ .track .thumb { transform: translateX(18px); }
 
-/* ── Primary Button ── */
+/* ── Primary Button (Stitch: charcoal ink #171717, flat 6px) ── */
 .hive-primary-btn {
   width: 100%;
-  background: var(--primary);
+  background: #171717;
   color: #fff;
-  border: 1px solid var(--primary);
+  border: 1px solid #171717;
   border-radius: var(--radius-sm);
   padding: 10px 16px;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13.5px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   margin-top: 8px;
-  transition: background-color 0.15s ease;
+  transition: opacity 0.15s ease;
 }
-.hive-primary-btn:hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
+.hive-primary-btn:hover:not(:disabled) { opacity: .9; }
 
 .hive-primary-btn svg { width: 16px; height: 16px; }
 .hive-primary-btn:active { opacity: .94; }

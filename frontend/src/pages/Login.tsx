@@ -86,7 +86,7 @@ export default function Login() {
       <section
         style={{
           width: '100%',
-          maxWidth: 420,
+          maxWidth: 448,
           background: 'var(--surface)',
           border: '1px solid var(--line)',
           borderRadius: 'var(--radius-lg)',
@@ -99,11 +99,11 @@ export default function Login() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink)' }} aria-hidden="true">
             <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <polygon points="14,2 24.39,8 24.39,20 14,26 3.61,20 3.61,8" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-              <polygon points="14,8.5 18.76,11.25 18.76,16.75 14,19.5 9.24,16.75 9.24,11.25" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              <polygon points="14,2 24.39,8 24.39,20 14,26 3.61,20 3.61,8" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round" />
+              <polygon points="14,8.5 18.76,11.25 18.76,16.75 14,19.5 9.24,16.75 9.24,11.25" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round" />
             </svg>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h1 style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: 'var(--ink)', margin: 0 }}>
               Hive
             </h1>
@@ -115,15 +115,15 @@ export default function Login() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {env.googleClientId ? (
-            <div ref={googleButtonRef} style={{ width: '100%', minHeight: 44, display: 'flex', justifyContent: 'center' }} />
+            <div ref={googleButtonRef} style={{ width: '100%', minHeight: 40, display: 'flex', justifyContent: 'center' }} />
           ) : (
             <p style={{ color: 'var(--ink-soft)', fontSize: 14, margin: 0 }}>
               Google Sign-In is not configured.
             </p>
           )}
 
-          <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--ink-faint)', margin: 0 }}>
-            Restricted to approved <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>@vnrvjiet.in</span> and select <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>@gmail.com</span> accounts.
+          <p style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)', margin: 0 }}>
+            Restricted to @vnrvjiet.in and approved @gmail.com accounts
           </p>
 
           {error && (
@@ -133,24 +133,23 @@ export default function Login() {
           )}
         </div>
 
-        <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.5 }}>
-          By continuing, you agree to the{' '}
+        <footer style={{ borderTop: '1px solid var(--line)', paddingTop: 16, display: 'flex', alignItems: 'center', gap: 16 }}>
           <button
             type="button"
             onClick={() => navigate('/terms')}
-            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ink-soft)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+            style={{ background: 'none', border: 'none', padding: 0, width: 'auto', display: 'inline', whiteSpace: 'nowrap', flexShrink: 0, color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', fontSize: 12, cursor: 'pointer' }}
           >
             Terms of Service
-          </button>{' '}
-          and{' '}
+          </button>
+          <span style={{ color: 'var(--ink-faint)' }} aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() => navigate('/privacy')}
-            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ink-soft)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+            style={{ background: 'none', border: 'none', padding: 0, width: 'auto', display: 'inline', whiteSpace: 'nowrap', flexShrink: 0, color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)', fontSize: 12, cursor: 'pointer' }}
           >
             Privacy Policy
-          </button>.
-        </div>
+          </button>
+        </footer>
       </section>
 
       {loading && (
