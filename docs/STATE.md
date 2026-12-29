@@ -19,7 +19,7 @@ Last updated: 2026-12-29
 | Strict full-stack audit fixes (`withTransaction` in `profile.ts`/`student.ts`, V0 cleanup, PWA `viewport-fit=cover` + scrollable mobile nav) | `TESTED` | `BE_BUILD=0`, `BE_TEST=0` (15/15, 192/192), `FE_BUILD=0`, `FE_TEST=0` (3/3, 15/15); only `pg-adapter.ts` issues `BEGIN`/`COMMIT`/`ROLLBACK` |
 | Local DB `workspace` cleanup (Option 2: fresh V1 slate) | `RUNTIME_VERIFIED` | Cleared all legacy/test rows (`students=0`, `sessions=0`, `notifications=0`, `activity_logs=0`, `activation_otps=0`, `password_reset_tokens=0`); preserved `roles=3`, `categories=5`, and real Admin/Faculty accounts (`jagirapuharshik13@gmail.com`, `jagirapuvinnu@gmail.com`) |
 | Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`) |
-| Phase 5 (Render free Docker + external Postgres deployment) | `NOT VERIFIED` | Not started |
+| Phase 5 (`Dockerfile`, `.dockerignore`, `render.yaml`, SPA static serving in `backend/src/app.ts`) | `IMPLEMENTED` | `BE_BUILD=0`, `HEALTH_TEST=0` (3/3), `RENDER_YAML_OK`; `docker build` `NOT VERIFIED` (`DOCKER_ABSENT`); live Render deploy & HTTPS PWA install pending |
 
 ## Next Steps
 

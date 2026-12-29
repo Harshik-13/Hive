@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 5 — Deployment & Private Pilot Configuration
+- **Multi-stage `Dockerfile` & `.dockerignore`**: mirrors Beru's single-origin free Render Docker deployment (`node:22-alpine`), builds `frontend/` PWA + `backend/` API, installs production-only backend deps, runs as non-root `node` user, and exposes a `HEALTHCHECK` against `/api/health`.
+- **`render.yaml`**: free-tier Render Docker Blueprint (`plan: free`, `region: singapore`, `healthCheckPath: /api/health`, `autoDeploy: true`, auto-generated `JWT_SECRET`, required secrets marked `sync: false`, fixed single-backslash `STUDENT_ROLL_REGEX`).
+- **Single-origin SPA serving** (`backend/src/app.ts`): returns JSON `404` for unknown `/api/*` routes and serves built `frontend/dist` + `index.html` (with `Cache-Control: no-cache`) for client-side PWA routes.
+- **Verification**: `BE_BUILD=0`, `HEALTH_TEST=0` (3/3 passed), `RENDER_YAML_OK`. Local `docker build` was not run (`DOCKER_ABSENT`); live Render deploy & HTTPS PWA install remain pending user setup.
+
 ### Full V1 CodeRabbit Fixes (4 minor)
 - **Horizontal safe-area insets** (`frontend/src/styles/global.css`): added `env(safe-area-inset-left)` / `env(safe-area-inset-right)` to `.hive-header`, `.hive-scroll`, and `.hive-bottom-nav` to match `viewport-fit=cover` on landscape notched devices.
 - **HTML-only SW navigation caching** (`frontend/public/sw.js`): guarded `/index.html` cache updates with `content-type` containing `text/html` so direct navigation to binary assets (e.g. PNG icons) never replaces the offline app shell.

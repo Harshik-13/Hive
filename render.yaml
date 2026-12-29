@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: hive
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: JWT_EXPIRY_HOURS
+        value: "12"
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: "@vnrvjiet.in,@gmail.com"
+      - key: STUDENT_EMAIL_DOMAIN
+        value: "@vnrvjiet.in"
+      - key: STUDENT_ROLL_REGEX
+        value: '^\d{2}07\d[A-Za-z]\d{2}[A-Za-z0-9]{2}$'
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "60000"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "100"
+      - key: AUTH_RATE_LIMIT_MAX
+        value: "10"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: "mailto:admin@vnrvjiet.in"

@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
 import { config } from './config';
 import { requestLogger } from './middleware/requestLogger';
 import { securityHeaders } from './middleware/securityHeaders';
@@ -44,6 +46,21 @@ app.use('/api', facultyRoutes);
 app.use('/api', dashboardRoutes);
 app.use('/api', profileRoutes);
 app.use('/api', registrationsRoutes);
+
+// 404 for unknown API routes (never fall through to SPA index.html)
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'NOT_FOUND', message: 'Route not found' });
+});
+
+// Serve built React PWA in production from the same origin
+const frontendDistDir = path.resolve(__dirname, '../../../../frontend/dist');
+if (fs.existsSync(frontendDistDir)) {
+  app.use(express.static(frontendDistDir, { index: false }));
+  app.get('*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'NOT_FOUND', message: 'Route not found' });
