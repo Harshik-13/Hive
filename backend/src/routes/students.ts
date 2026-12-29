@@ -7,7 +7,7 @@ import { parsePagination } from '../utils/pagination';
 
 const router = Router();
 
-router.get('/students', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/students', requireAuth, requireRole('admin', 'faculty'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page, limit } = parsePagination(req.query as Record<string, unknown>);
     const status = req.query.status as string | undefined;
@@ -17,7 +17,7 @@ router.get('/students', requireAuth, async (req: Request, res: Response, next: N
   } catch (err) { next(err); }
 });
 
-router.get('/students/lookup', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/students/lookup', requireAuth, requireRole('admin', 'faculty'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const query = req.query.q as string;
     if (!query) {
@@ -29,7 +29,7 @@ router.get('/students/lookup', requireAuth, async (req: Request, res: Response, 
   } catch (err) { next(err); }
 });
 
-router.get('/students/search', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/students/search', requireAuth, requireRole('admin', 'faculty'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const q = req.query.q as string;
     if (!q) {
@@ -55,7 +55,12 @@ router.get('/admin/students/search', requireAuth, requireRole('admin'), async (r
 
 router.get('/students/:id', requireAuth, requireOwnStudentResource, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const student = await getStudent(parseInt(req.params.id as string, 10));
+    const id = parseInt(req.params.id as string, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid student id' });
+      return;
+    }
+    const student = await getStudent(id);
     res.json({ data: student });
   } catch (err) { next(err); }
 });

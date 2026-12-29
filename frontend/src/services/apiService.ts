@@ -184,6 +184,10 @@ export const studentsApi = {
     return api(`/api/students?${qs.toString()}`);
   },
 
+  async get(id: number): Promise<Data<Student>> {
+    return api(`/api/students/${id}`);
+  },
+
   async search(q: string): Promise<Data<Student[]>> {
     return api(`/api/students/search?q=${encodeURIComponent(q)}`);
   },

@@ -4,7 +4,6 @@ import { migrate } from './db/migrate';
 import { seed } from './db/seed';
 import app from './app';
 import { logger } from './utils/logger';
-import { verifySmtp } from './services/email';
 import { autoCompleteSessions } from './services/session';
 import { sendReminders } from './services/reminder';
 import { cleanupPushSubscriptions } from './services/push';
@@ -39,8 +38,6 @@ async function bootstrap(): Promise<void> {
 
 async function start(): Promise<void> {
   await bootstrap();
-
-  await verifySmtp();
 
   const port = config.port;
   server = app.listen(port, () => {

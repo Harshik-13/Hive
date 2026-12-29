@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — 2026-12-29
+
+### Task / Why
+Stabilize the broken working tree, remove dead/legacy code, resolve CodeRabbit and independent code-review findings, fix empty student views (2,198 DB rows hidden by `onboarded` filter and `limit: 100` cap), fix login routing and 404 links, add responsive desktop sidebar layout, run `/unslop` UI polish pass, and adopt Beru-style `AGENTS.md` discipline.
+
+### Added
+- `frontend/src/pages/AdminStudentsPage.tsx`, `AdminFacultyPage.tsx`, `AdminAddFacultyPage.tsx`, `AdminFacultyDetailPage.tsx`, `AdminReportsPage.tsx`, `AdminSettingsPage.tsx` (untracked pages reconciled and fixed).
+- `frontend/src/pages/FacultyStudentsPage.tsx`, `FacultyStudentDetailPage.tsx`, `FacultyAttendanceByDate.tsx`, `FacultyReportsPage.tsx`, `FacultySettingsPage.tsx`.
+- `studentsApi.get(id)` in `frontend/src/services/apiService.ts` wired to existing `GET /api/students/:id`.
+- Responsive desktop sidebar shell (`>= 900px` 2-column CSS grid, `240px` left nav, `1040px` max content width, 4-column stat grid) in `frontend/src/styles/global.css`.
+- Framed login card in `frontend/src/pages/Login.tsx` and `frontend/src/styles/global.css`.
+- Optional `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_NAME` support in `backend/src/db/seed.ts`.
+- `docs/STATE.md` tracking live repository state with evidence-based status tags.
+
+### Changed
+- **Routing & auth flow**: `Login.tsx` guards post-OAuth redirect with `signingInRef` and routes to `/` (or `/onboarding`); `/dashboard` redirects to `/` in `App.tsx`; `OnboardingPage.tsx` and `Forbidden.tsx` route to `/`; `/settings` renders `SettingsPage` for students and `AdminSettingsPage` for admins; `/faculty-*` routes wrapped with `<RoleRoute roles={['faculty', 'admin']}>`.
+- **Student pagination & filters**: `AdminStudentsPage.tsx` and `FacultyStudentsPage.tsx` switched to server-side search and pagination (`50/page`), showing all 2,198 students with subtle `Signed in` / `Not signed in` status labels instead of hiding `!onboarded` rows. `FacultyStudentDetailPage.tsx` uses direct `studentsApi.get(id)`. `FacultyAttendanceByDate.tsx` removed the 22-request mount loop in favor of paginated `All students` + `studentsApi.list(1, 1)` count + cancellation inside the loop. `SessionsPage.tsx` reads `?studentId=` from `useSearchParams()`.
+- **Backend security**: Added `requireRole('admin', 'faculty')` to `GET /api/students`, `/lookup`, `/search`, and `GET /api/sessions/live`. Added positive-integer validation to `GET /api/students/:id`. Removed the `session.studentId !== req.user!.userId` shortcut in `GET /api/sessions/:id` so student ownership always uses case-insensitive email join.
+- **Student `onboarded` query**: `backend/src/services/student.ts` switched to `EXISTS (...)` to avoid duplicate rows on case-variant emails.
+- **Admin/Faculty cleanup**: `AdminAddFacultyPage.tsx` removed discarded form fields; `AdminReportsPage.tsx` uses local calendar date, accurate today exit counts, real route links, and static today badge; `AdminSettingsPage.tsx` removed *"Meal Time Settings"*, *"Change Password"*, *"Workspace Info"*, *"Sync Now"* and linked Categories/Sessions/Activity Logs/Profile/Privacy; `FacultySettingsPage.tsx` removed *"Change Password"*; `SettingsPage.tsx` replaced *"Hostel"* label with *"Section"*; `Scanner.tsx` prevented child-control event bubbling and added *"Stop camera"*; `Layout.tsx` added faculty `/notifications` back header.
+- **UI polish (`/unslop`)**: Removed hue gradients, radial blob, colored drop shadows, looping pulse animation, `transition: all`, and uppercase tracked labels on core classes and `ProfilePage.tsx`. Added `tabular-nums`.
+- **Legacy removal**: Deleted `backend/src/services/email.ts`, `backend/src/services/studentImport.ts`, `backend/src/routes/studentImport.ts`, `backend/scripts/run-import.mjs`, `frontend/src/pages/FacultyManagementPage.tsx`, `AdminScannerPage.tsx`, `FacultyFeedbackPage.tsx`, stray root file `ecret`. Removed SMTP env vars from `backend/.env.example`.
+- **Process**: Updated `AGENTS.md` to enforce Beru's mandatory post-task loop, status vocabulary, doc sync, and commit rule.
+
+### Verification
+- `backend` `npm run build` (`tsc`): **passed** (`BE_BUILD=0`) — `TESTED`
+- `frontend` `npm run build` (`tsc -b && vite build`): **passed** (`FE_BUILD=0`) — `TESTED`
+- `frontend` `npm run test` (`vitest run`): **3/3 files, 15/15 passed** — `TESTED`
+- PostgreSQL row counts verified live (`2,198` students, `8` users, `3` with `google_sub`, `1` onboarded student, `1` session) — `RUNTIME_VERIFIED`
+- Login page visual check via Obscura CLI — `RUNTIME_VERIFIED`
+- Signed-in Student/Faculty/Admin E2E and backend `vitest` (`workspace_test`) — `NOT VERIFIED`
+
+### Remaining Limitations
+- Project rename from **Hive** to new name is deferred until the user picks the name.
+- Free **Render Docker + `render.yaml`** deployment setup (mirroring Beru) is not yet added.
+- Minor items: `FacultyStudentDetailPage` shows `'-'` for Duration/Today's work (`sessionsStatsApi.live()` omits those fields); `backend/src/services/session.ts` `dateTo` appends `' 23:59:59'`; `Login.tsx` shows a generic error string instead of backend reason.
+
 ## [ReadyVersion-1.4] — 2026-08-14
 
 ### Added

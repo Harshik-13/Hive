@@ -20,12 +20,12 @@ export default function OnboardingPage() {
       return;
     }
     if (user && user.role !== 'student') {
-      navigate('/dashboard', { replace: true });
+      navigate('/', { replace: true });
       return;
     }
     api<{ needsOnboarding: boolean }>('/api/auth/onboarding/status')
       .then((res) => {
-        if (!res.needsOnboarding) navigate('/dashboard', { replace: true });
+        if (!res.needsOnboarding) navigate('/', { replace: true });
       })
       .catch(() => {})
       .finally(() => setChecking(false));
@@ -50,7 +50,7 @@ export default function OnboardingPage() {
         method: 'POST',
         body: { branch: branch.trim(), section: section.trim(), hostel: hostel.trim() || undefined },
       });
-      navigate('/dashboard', { replace: true });
+      navigate('/', { replace: true });
     } catch (err: unknown) {
       const apiErr = err as { message?: string };
       setError(apiErr.message ?? 'Failed to complete onboarding');

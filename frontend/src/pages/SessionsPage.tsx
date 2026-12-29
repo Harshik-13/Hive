@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../store/AuthContext';
 import { sessionsApi, categoriesApi } from '../services/apiService';
 import type { SessionWithDetails } from '../services/apiService';
@@ -7,6 +8,9 @@ import { STATUS_LABELS, statusChipStyle } from '../utils/sessionStatus';
 
 export default function SessionsPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const studentIdParam = searchParams.get('studentId');
+  const studentId = studentIdParam && /^\d+$/.test(studentIdParam) ? parseInt(studentIdParam, 10) : undefined;
   const isFaculty = user?.role === 'faculty';
   const [sessions, setSessions] = useState<SessionWithDetails[]>([]);
   const [page, setPage] = useState(1);
@@ -30,18 +34,29 @@ export default function SessionsPage() {
   }, []);
 
   useEffect(() => {
+    setPage(1);
+  }, [studentId]);
+
+  useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError('');
 
-    sessionsApi.list({ page, limit: 20, status: statusFilter })
+    sessionsApi.list({ page, limit: 20, status: statusFilter, studentId })
       .then((res) => {
+        if (cancelled) return;
         setSessions(res.data);
         setTotal(res.pagination.total);
         setTotalPages(res.pagination.totalPages);
       })
-      .catch((err) => setError(err?.message || 'Failed to load sessions'))
-      .finally(() => setLoading(false));
-  }, [page, statusFilter]);
+      .catch((err) => {
+        if (!cancelled) setError(err?.message || 'Failed to load sessions');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [page, statusFilter, studentId]);
 
   const handleComplete = async (id: number) => {
     if (!summary.trim()) return;
@@ -51,7 +66,7 @@ export default function SessionsPage() {
       setCompletingId(null);
       setSummary('');
       setSelectedCategory('');
-      sessionsApi.list({ page, limit: 20, status: statusFilter }).then((res) => setSessions(res.data));
+      sessionsApi.list({ page, limit: 20, status: statusFilter, studentId }).then((res) => setSessions(res.data));
     } catch (err: unknown) {
       alert((err as { message?: string })?.message || 'Failed to complete session');
     }
@@ -61,7 +76,7 @@ export default function SessionsPage() {
     if (!confirm('Archive this session?')) return;
     try {
       await sessionsApi.archive(id);
-      sessionsApi.list({ page, limit: 20, status: statusFilter }).then((res) => setSessions(res.data));
+      sessionsApi.list({ page, limit: 20, status: statusFilter, studentId }).then((res) => setSessions(res.data));
     } catch (err: unknown) {
       alert((err as { message?: string })?.message || 'Failed to archive session');
     }
@@ -73,7 +88,7 @@ export default function SessionsPage() {
       setReviewingId(null);
       setReviewFeedback('');
       setReviewStatus('approved');
-      sessionsApi.list({ page, limit: 20, status: statusFilter }).then((res) => setSessions(res.data));
+      sessionsApi.list({ page, limit: 20, status: statusFilter, studentId }).then((res) => setSessions(res.data));
     } catch (err: unknown) {
       alert((err as { message?: string })?.message || 'Failed to review session');
     }

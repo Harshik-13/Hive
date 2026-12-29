@@ -51,6 +51,7 @@ export default function Scanner() {
   const { user } = useAuth();
   const { lastResult, queueSize, isProcessing, handleScan, retryQueued, dismissResult } = useScanner();
 
+  const [cameraActive, setCameraActive] = useState(false);
   const [showForceExit, setShowForceExit] = useState(false);
   const [forceExitSessionId, setForceExitSessionId] = useState<number | null>(null);
   const [forceExitInfo, setForceExitInfo] = useState<SessionWithDetails | null>(null);
@@ -100,6 +101,7 @@ export default function Scanner() {
     setForceExitLoading(true);
     setForceExitReason('');
     setShowForceExit(true);
+    setCameraActive(false);
     try {
       const res = await sessionsApi.get(sessionId);
       setForceExitInfo(res.data);
@@ -125,109 +127,171 @@ export default function Scanner() {
   }, [forceExitSessionId, forceExitReason, dismissResult]);
 
   const isQueued = lastResult?.success === false && lastResult.data.error === 'QUEUED_FOR_SYNC';
-  const isError = lastResult?.success === false && !isQueued;
   const isDuplicate = lastResult?.success === false && lastResult.data.error === 'DUPLICATE_SCAN';
+  const isSummaryRequired = lastResult?.success === false && lastResult.data.error === 'SUMMARY_REQUIRED';
+
+  const entryTime = lastResult?.success ? new Date(lastResult.data.entryTime).toLocaleTimeString() : null;
+  const exitTime = lastResult?.success && lastResult.data.exitTime ? new Date(lastResult.data.exitTime).toLocaleTimeString() : null;
 
   return (
     <div style={{ maxWidth: 500, margin: '0 auto' }}>
-      {/* Scanner Viewport */}
-      <div className="hive-scanner-viewport" style={{ border: '2px dashed #D9D0F7', cursor: 'pointer', transition: 'transform .15s ease, border-color .15s ease' }}>
-        <div className="hive-scan-icon-wrap">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8" />
-            <path d="M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16" />
-            <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8" />
-            <path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" />
-          </svg>
-        </div>
-        <h3>Tap to Scan</h3>
-        <p>Scan student ID to mark<br />Entry or Exit</p>
-      </div>
-
-      <div className="scanner-body">
-        <CameraScanner onScan={handleScanWithFeedback} enabled={!isProcessing && !showForceExit} />
-
-        {!navigator.onLine && (
-          <div style={{ padding: 12, background: 'var(--amber-tint)', border: '1px solid var(--amber)', borderRadius: 'var(--radius-sm)', marginTop: 12, fontSize: 13, color: 'var(--amber)' }}>
-            <span>You are offline. Scans will be queued.</span>
-            {queueSize > 0 && <strong> ({queueSize} pending)</strong>}
-          </div>
-        )}
-
-        {queueSize > 0 && navigator.onLine && (
-          <div style={{ padding: 12, background: 'var(--primary-tint)', border: '1px solid var(--primary)', borderRadius: 'var(--radius-sm)', marginTop: 12, fontSize: 13, color: 'var(--primary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span>{queueSize} scan(s) waiting to sync</span>
-            <button onClick={retryQueued} disabled={isProcessing} style={{ padding: '6px 14px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, cursor: isProcessing ? 'not-allowed' : 'pointer', opacity: isProcessing ? 0.7 : 1, fontWeight: 600 }}>
-              {isProcessing ? 'Syncing...' : 'Sync Now'}
+      {/* Scan Card */}
+      <div
+        className="hive-scanner-viewport"
+        style={{ border: '2px dashed #D9D0F7', cursor: cameraActive ? 'default' : 'pointer', padding: cameraActive ? 0 : undefined, overflow: 'hidden' }}
+        onClick={(e) => {
+          if (!cameraActive || e.target === e.currentTarget) {
+            setCameraActive(v => !v);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setCameraActive(v => !v);
+          }
+        }}
+        tabIndex={cameraActive ? -1 : 0}
+        role={cameraActive ? undefined : 'button'}
+        aria-label={cameraActive ? 'Camera scanner active' : 'Activate camera to scan student ID'}
+      >
+        {cameraActive ? (
+          <div style={{ width: '100%' }}>
+            <CameraScanner onScan={handleScanWithFeedback} enabled={!isProcessing && !showForceExit} />
+            <button
+              type="button"
+              onClick={() => setCameraActive(false)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                background: 'var(--surface)',
+                border: 'none',
+                borderTop: '1px solid var(--line)',
+                color: 'var(--ink-soft)',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Stop camera
             </button>
           </div>
+        ) : (
+          <>
+            <div className="hive-scan-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8" />
+                <path d="M20 8V5.5A1.5 1.5 0 0 0 18.5 4H16" />
+                <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20H8" />
+                <path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16" />
+              </svg>
+            </div>
+            <h3>Tap to Scan</h3>
+            <p>Scan student ID to mark<br />Entry or Exit</p>
+          </>
         )}
+      </div>
 
-        {/* Scanning Result */}
-        <div className="hive-section-title" style={{ marginTop: 0 }}>Scanning Result</div>
-        <div className="hive-card" style={{ padding: 20 }}>
-          {lastResult ? (
-            <div role="status" aria-live="polite" style={{ animation: 'fadeIn 0.3s ease' }}>
-              {lastResult.success ? (
-                <>
-                  <h4 style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: 'var(--green)', textAlign: 'center' }}>
+      {/* Status banners */}
+      {!navigator.onLine && (
+        <div className="hive-scan-banner hive-scan-banner-offline" role="status" aria-live="assertive">
+          <span>You are offline. Scans will be queued.</span>
+          {queueSize > 0 && <strong>({queueSize} pending)</strong>}
+        </div>
+      )}
+
+      {queueSize > 0 && navigator.onLine && (
+        <div className="hive-scan-banner hive-scan-banner-queue" role="status" aria-live="polite">
+          <span>{queueSize} scan(s) waiting to sync</span>
+          <button onClick={retryQueued} disabled={isProcessing} aria-label="Sync queued scans now">
+            {isProcessing ? 'Syncing...' : 'Sync Now'}
+          </button>
+        </div>
+      )}
+
+      {/* Scanning Result */}
+      <div className="hive-section-title" style={{ marginTop: 0 }}>Scanning result</div>
+      <div className="hive-card hive-result-card" style={{ padding: 20 }}>
+        {lastResult ? (
+          <div role="status" aria-live="polite" style={{ width: '100%', animation: 'fadeIn 0.3s ease' }}>
+            {lastResult.success ? (
+              <div className="hive-result-filled">
+                <div className="hive-result-icon" style={{ background: 'var(--green-tint)', color: 'var(--green)' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                </div>
+                <div className="hive-result-text" style={{ flex: 1 }}>
+                  <div className="rt-name" style={{ color: 'var(--green)' }}>
                     {lastResult.data.code === 'SUCCESS_ENTRY' ? 'Entry Recorded' : 'Exit Recorded'}
-                  </h4>
-                  <div style={{ textAlign: 'center', marginBottom: 12 }}>
-                    <p style={{ fontSize: 16, fontWeight: 500, margin: '0 0 4px' }}>{lastResult.data.studentName}</p>
-                    <p style={{ fontSize: 13, color: 'var(--ink-soft)', margin: 0 }}>{lastResult.data.studentRoll}</p>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: 24, fontSize: 13, color: 'var(--ink)' }}>
-                    <div><strong>Entry:</strong> {new Date(lastResult.data.entryTime).toLocaleTimeString()}</div>
-                    {lastResult.data.exitTime && <div><strong>Exit:</strong> {new Date(lastResult.data.exitTime).toLocaleTimeString()}</div>}
+                  <div className="rt-meta">{lastResult.data.studentName} &middot; {lastResult.data.studentRoll}</div>
+                  <div className="hive-result-times">
+                    <span><strong>Entry:</strong> {entryTime}</span>
+                    {exitTime && <span><strong>Exit:</strong> {exitTime}</span>}
                   </div>
-                </>
-              ) : isQueued ? (
-                <>
-                  <h4 style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: 'var(--amber)', textAlign: 'center' }}>Queued</h4>
-                  <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--amber)', margin: '0 0 8px' }}>
-                    {lastResult.data.message}. {queueSize > 0 ? `(${queueSize} pending)` : ''}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h4 style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: 'var(--red)', textAlign: 'center' }}>
-                    {isDuplicate ? 'Duplicate Scan' : lastResult.data.error === 'SUMMARY_REQUIRED' ? 'Summary Required' : 'Scan Failed'}
-                  </h4>
-                  <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--red)', margin: '0 0 12px' }}>
-                    {lastResult.data.message}
-                  </p>
-                  {(lastResult.data.error === 'SUMMARY_REQUIRED' || isDuplicate) && lastResult.data.details?.sessionId && (
-                    <div style={{ textAlign: 'center', marginTop: 8 }}>
-                      <button onClick={handleForceExitOpen} style={{
-                        padding: '8px 20px',
+                </div>
+              </div>
+            ) : isQueued ? (
+              <div className="hive-result-filled">
+                <div className="hive-result-icon" style={{ background: 'var(--amber-tint)', color: 'var(--amber)' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 6v6l4 2" />
+                  </svg>
+                </div>
+                <div className="hive-result-text" style={{ flex: 1 }}>
+                  <div className="rt-name" style={{ color: 'var(--amber)' }}>Queued</div>
+                  <div className="rt-meta">{lastResult.data.message}{queueSize > 0 ? ` (${queueSize} pending)` : ''}</div>
+                </div>
+              </div>
+            ) : (
+              <div className="hive-result-filled">
+                <div className="hive-result-icon" style={{ background: 'var(--red-tint)', color: 'var(--red)' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M15 9l-6 6M9 9l6 6" />
+                  </svg>
+                </div>
+                <div className="hive-result-text" style={{ flex: 1 }}>
+                  <div className="rt-name" style={{ color: 'var(--red)' }}>
+                    {isDuplicate ? 'Duplicate Scan' : isSummaryRequired ? 'Summary Required' : 'Scan Failed'}
+                  </div>
+                  <div className="rt-meta">{lastResult.data.message}</div>
+                  {(isSummaryRequired || isDuplicate) && (lastResult.data.details?.sessionId as number | undefined) && (
+                    <button
+                      onClick={handleForceExitOpen}
+                      aria-label="Force exit this session"
+                      style={{
+                        marginTop: 8,
+                        padding: '6px 14px',
                         background: 'var(--red)',
                         color: '#fff',
                         border: 'none',
                         borderRadius: 'var(--radius-sm)',
-                        fontSize: 13,
-                        fontWeight: 500,
+                        fontSize: 12,
+                        fontWeight: 600,
                         cursor: 'pointer',
-                      }}>
-                        Force Exit Session
-                      </button>
-                    </div>
+                      }}
+                    >
+                      Force Exit Session
+                    </button>
                   )}
-                </>
-              )}
-              <div style={{ textAlign: 'center', marginTop: 12 }}>
-                <button onClick={dismissResult} className="hive-primary-btn" style={{ width: 'auto', padding: '8px 24px', marginTop: 0 }}>
-                  Dismiss
-                </button>
+                </div>
               </div>
+            )}
+            <div style={{ textAlign: 'center', marginTop: 12 }}>
+              <button onClick={dismissResult} className="hive-primary-btn" style={{ width: 'auto', padding: '8px 24px', marginTop: 0 }}>
+                Dismiss
+              </button>
             </div>
-          ) : (
-            <>
-              <h4 style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700 }}>Message Box</h4>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.4 }}>Student details and scan status<br />will appear here</p>
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="hive-result-empty">
+            <b>Message box</b>
+            Student details and scan status will appear here.
+          </div>
+        )}
       </div>
 
       {/* Force Exit Dialog */}
@@ -240,6 +304,7 @@ export default function Scanner() {
           tabIndex={-1}
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: 16 }}
           onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowForceExit(false);
             if (e.key !== 'Tab' || !dialogRef.current) return;
             const focusables = dialogRef.current.querySelectorAll<HTMLElement>('button, textarea, [href], input, select');
             if (focusables.length === 0) return;

@@ -19,7 +19,6 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
       id SERIAL PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
       name TEXT NOT NULL,
-      password_hash TEXT,
       role_id TEXT NOT NULL REFERENCES roles(id),
       status TEXT NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'active', 'suspended', 'deactivated')),
       created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -146,13 +145,12 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
   // 13. Add profile_picture to users (idempotent)
   try { await db.query(`ALTER TABLE users ADD COLUMN profile_picture TEXT`); } catch { /* column already exists */ }
 
-  // 14. Add source to students (idempotent)
-  try { await db.query(`ALTER TABLE students ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'`); } catch { /* column already exists */ }
-  try { await db.query(`ALTER TABLE students DROP CONSTRAINT IF EXISTS students_source_check`); } catch { /* ignore */ }
-  try { await db.query(`ALTER TABLE students ADD CONSTRAINT students_source_check CHECK (source IN ('manual', 'excel_import'))`); } catch { /* ignore */ }
+  // 14. Drop legacy students.source column (Phase 6 cleanup)
+  try { await db.query(`ALTER TABLE students DROP COLUMN source`); } catch { /* column already dropped or never existed */ }
 
-  // 15. Add password_changed_at to users (idempotent)
-  try { await db.query(`ALTER TABLE users ADD COLUMN password_changed_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP`); } catch { /* column already exists */ }
+  // 15. Drop legacy password columns (Phase 6 cleanup)
+  try { await db.query(`ALTER TABLE users DROP COLUMN password_hash`); } catch { /* column already dropped or never existed */ }
+  try { await db.query(`ALTER TABLE users DROP COLUMN password_changed_at`); } catch { /* column already dropped or never existed */ }
 
   // 16. Add google_sub to users (idempotent) — Google OAuth permanent identity binding
   try { await db.query(`ALTER TABLE users ADD COLUMN google_sub TEXT`); } catch { /* column already exists */ }

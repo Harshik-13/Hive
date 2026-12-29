@@ -31,16 +31,8 @@ export const config = {
       .map((domain) => domain.trim())
       .filter(Boolean),
   },
-  activation: {
-    studentEmailDomain: process.env.STUDENT_EMAIL_DOMAIN ?? '@vnrvjiet.in',
-  },
-  email: {
-    host: process.env.SMTP_HOST ?? 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT ?? '587', 10),
-    secure: process.env.SMTP_SECURE === 'true',
-    user: process.env.SMTP_USER ?? '',
-    password: process.env.SMTP_PASS ?? '',
-    from: process.env.SMTP_FROM ?? 'Hive <8hattendance@gmail.com>',
+  students: {
+    emailDomain: process.env.STUDENT_EMAIL_DOMAIN ?? '@vnrvjiet.in',
   },
   log: {
     level: process.env.LOG_LEVEL ?? 'info',
@@ -68,9 +60,6 @@ export function validateEnv(): void {
     if (!process.env[variable]) {
       throw new Error(`Missing required environment variable: ${variable}`);
     }
-  }
-  if (isProd && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
-    throw new Error('Missing required SMTP credentials. Set SMTP_USER and SMTP_PASS.');
   }
   if (isProd && (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY)) {
     throw new Error('Missing required VAPID keys for push notifications. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.');

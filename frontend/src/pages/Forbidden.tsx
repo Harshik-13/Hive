@@ -8,7 +8,7 @@ export default function Forbidden() {
         You don't have permission to access this page.
       </p>
       <Link
-        to="/dashboard"
+        to="/"
         style={{
           display: 'inline-block',
           marginTop: '16px',

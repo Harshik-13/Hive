@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../store/AuthContext';
-import { useNavigate } from 'react-router-dom';
 import { profileApi } from '../services/apiService';
 import type { ProfileData } from '@workspace/shared';
 
 export default function SettingsPage() {
   const { logout } = useAuth();
-  const navigate = useNavigate();
   const [profile, setProfile] = useState<ProfileData | null>(null);
 
   useEffect(() => {
@@ -47,8 +45,8 @@ export default function SettingsPage() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 11.5 12 4l8 7.5" /><path d="M6 10v9.5a1 1 0 0 0 1 1h3.5V15h3v5.5H17a1 1 0 0 0 1-1V10" /></svg>
             </div>
             <div>
-              <div style={{ fontWeight: 600, fontSize: 15 }}>Hostel</div>
-              <div className="hive-settings-sub">{profile?.hostel || '-'}</div>
+              <div style={{ fontWeight: 600, fontSize: 15 }}>Section</div>
+              <div className="hive-settings-sub">{profile?.section || '-'}</div>
             </div>
           </div>
         </div>

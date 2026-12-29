@@ -7,18 +7,15 @@ import { logAudit } from './audit';
 interface TokenPayload {
   sub: number;
   type: string;
-  pca: number;
   iat: number;
   exp: number;
 }
 
-export function signToken(userId: number, role: string, passwordChangedAt: Date | string): string {
+export function signToken(userId: number, role: string): string {
   const now = Math.floor(Date.now() / 1000);
-  const pcaDate = typeof passwordChangedAt === 'string' ? new Date(passwordChangedAt) : passwordChangedAt;
   const payload: TokenPayload = {
     sub: userId,
     type: role,
-    pca: Math.floor(pcaDate.getTime() / 1000),
     iat: now,
     exp: now + config.jwt.expiryHours * 3600,
   };
@@ -30,10 +27,8 @@ export async function buildLoginResponse(user: {
   email: string;
   name: string;
   role_id: string;
-  password_changed_at: string | null;
 }): Promise<{ token: string; user: { id: number; name: string; role: string; email: string; studentId?: number } }> {
-  const pca = user.password_changed_at ?? new Date().toISOString();
-  const token = signToken(user.id, user.role_id, pca);
+  const token = signToken(user.id, user.role_id);
 
   let studentId: number | undefined;
   if (user.role_id === 'student') {

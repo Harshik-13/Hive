@@ -6,26 +6,31 @@ import type { GoogleCredentialResponse } from '../types/google-accounts';
 
 export default function Login() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
+  const signingInRef = useRef(false);
   const { loginWithGoogle, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard', { replace: true });
+    if (isAuthenticated && !signingInRef.current) {
+      navigate('/', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
   const handleGoogleCredential = async (response: GoogleCredentialResponse) => {
+    signingInRef.current = true;
     setLoading(true);
     setError('');
     try {
       const result = await loginWithGoogle(response.credential);
       if (result.needsOnboarding) {
         navigate('/onboarding', { replace: true });
+      } else {
+        navigate('/', { replace: true });
       }
     } catch {
+      signingInRef.current = false;
       setError('Sign-in failed. Please try again.');
     } finally {
       setLoading(false);
@@ -73,32 +78,34 @@ export default function Login() {
 
   return (
     <div className="hive-login-screen">
-      <div className="hive-login-hex">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z" />
-        </svg>
-      </div>
-      <h2>Welcome to Hive</h2>
-      <p className="hive-login-tag">Session &amp; attendance tracking for VNR VJIET students.</p>
+      <div className="hive-login-card">
+        <div className="hive-login-hex">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z" />
+          </svg>
+        </div>
+        <h2>Welcome to Hive</h2>
+        <p className="hive-login-tag">Workspace session and attendance tracking for VNR VJIET.</p>
 
-      {env.googleClientId ? (
-        <div ref={googleButtonRef} style={{ display: 'flex', justifyContent: 'center', width: '100%', maxWidth: 300 }} />
-      ) : (
-        <p style={{ color: 'var(--ink-soft)', fontSize: '14px' }}>
-          Google Sign-In is not configured.
-        </p>
-      )}
+        {env.googleClientId ? (
+          <div ref={googleButtonRef} className="hive-login-gsi" />
+        ) : (
+          <p style={{ color: 'var(--ink-soft)', fontSize: '14px' }}>
+            Google Sign-In is not configured.
+          </p>
+        )}
 
-      <div className="hive-domain-note">
-        Sign-in is restricted to approved <strong>@vnrvjiet.in</strong> and select <strong>@gmail.com</strong> accounts.
-      </div>
+        <div className="hive-domain-note">
+          Sign-in is restricted to approved <strong>@vnrvjiet.in</strong> and select <strong>@gmail.com</strong> accounts.
+        </div>
 
-      <div className={`hive-login-error${error ? ' show' : ''}`}>
-        {error || 'Sign-in blocked — only approved accounts can access Hive.'}
-      </div>
+        <div className={`hive-login-error${error ? ' show' : ''}`}>
+          {error}
+        </div>
 
-      <div className="hive-login-legal">
-        By continuing, you agree to Hive's <button onClick={() => navigate('/terms')}>Terms of Service</button> and <button onClick={() => navigate('/privacy')}>Privacy Policy</button>.
+        <div className="hive-login-legal">
+          By continuing, you agree to Hive's <button type="button" onClick={() => navigate('/terms')}>Terms of Service</button> and <button type="button" onClick={() => navigate('/privacy')}>Privacy Policy</button>.
+        </div>
       </div>
 
       {loading && (

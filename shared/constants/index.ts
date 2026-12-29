@@ -43,11 +43,6 @@ export const STUDENT_STATUS = {
   DEPARTED: 'departed',
 } as const;
 
-export const STUDENT_SOURCE = {
-  MANUAL: 'manual',
-  EXCEL_IMPORT: 'excel_import',
-} as const;
-
 export const FACULTY_STATUS = {
   ACTIVE: 'active',
   SUSPENDED: 'suspended',
@@ -122,14 +117,6 @@ export const PROFILE_PICTURE = {
   ALLOWED_MIME_TYPES: ['image/jpeg', 'image/png', 'image/webp'],
   ALLOWED_EXTENSIONS: ['.jpg', '.jpeg', '.png', '.webp'],
   UPLOAD_DIR: 'uploads/profiles',
-} as const;
-
-export const IMPORT = {
-  MAX_SIZE_BYTES: 10 * 1024 * 1024,
-  ALLOWED_MIME_TYPES: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-  ALLOWED_EXTENSIONS: ['.xlsx'],
-  MAX_BATCH_SIZE: 500,
-  MAX_ROWS: 5000,
 } as const;
 
 export const GRACE_PERIOD_MINUTES = 30;

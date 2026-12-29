@@ -88,7 +88,7 @@ export default function CameraScanner({ onScan, onError, enabled }: CameraScanne
 
       const config = {
         fps: 30,
-        qrbox: { width: 300, height: 200 },
+        qrbox: { width: 250, height: 150 },
         formatsToSupport: [
           0,  // QR_CODE
           1,  // CODE_128
@@ -148,32 +148,35 @@ export default function CameraScanner({ onScan, onError, enabled }: CameraScanne
   };
 
   const cameraUnavailable = status === 'permission-denied' || status === 'no-camera' || status === 'unsupported';
+  const isActive = status === 'scanning' || status === 'paused';
+  const isInitializing = status === 'loading';
 
   return (
-    <div className="camera-scanner">
-      <div ref={scannerRef} style={{ width: '100%', minHeight: '300px' }} />
-      {status === 'loading' && <p className="scanner-status">Initializing camera...</p>}
-      {status === 'permission-denied' && <p className="scanner-status error">Camera permission denied. Allow camera access, or use manual entry below.</p>}
-      {status === 'no-camera' && <p className="scanner-status error">No camera detected on this device. Use manual entry below.</p>}
-      {status === 'unsupported' && <p className="scanner-status error">Camera scanner is not supported on this browser. Use manual entry below.</p>}
-      {status === 'paused' && (
-        <div className="scanner-paused">
-          <p>Scan paused</p>
-          <button onClick={resume} className="resume-btn">Resume Scanning</button>
+    <div className="hive-camera-scanner">
+      {/* Camera viewfinder — always rendered, html5-qrcode attaches here */}
+      <div ref={scannerRef} className="hive-camera-viewfinder" />
+
+      {/* Loading overlay */}
+      {isInitializing && (
+        <div className="hive-camera-overlay" role="status" aria-live="polite">
+          <div className="hive-camera-spinner" />
+          <span>Initializing camera...</span>
         </div>
       )}
 
+      {/* Permission / no camera / unsupported */}
       {cameraUnavailable && (
-        <div style={{ marginTop: '12px' }}>
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '12px' }}>
-            <button onClick={() => { setReloadKey(k => k + 1); }} style={{ padding: '8px 16px', border: '1px solid var(--color-border)', borderRadius: '4px', background: '#fff', cursor: 'pointer', fontSize: '13px' }}>
-              Retry Camera
-            </button>
-          </div>
-          <form onSubmit={handleManualSubmit} style={{ display: 'flex', gap: '8px' }}>
-            <label htmlFor="manual-barcode" style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-              Student barcode
-            </label>
+        <div className="hive-camera-unavailable" role="alert">
+          <p className="hive-camera-error-text">
+            {status === 'permission-denied' && 'Camera permission denied. Allow camera access, or use manual entry below.'}
+            {status === 'no-camera' && 'No camera detected on this device.'}
+            {status === 'unsupported' && 'Camera not supported on this browser.'}
+          </p>
+          <button onClick={() => setReloadKey(k => k + 1)} className="hive-camera-retry-btn">
+            Retry Camera
+          </button>
+          <form onSubmit={handleManualSubmit} className="hive-camera-manual-form">
+            <label htmlFor="manual-barcode" className="sr-only">Student barcode</label>
             <input
               id="manual-barcode"
               type="text"
@@ -181,12 +184,20 @@ export default function CameraScanner({ onScan, onError, enabled }: CameraScanne
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               autoCapitalize="characters"
-              style={{ flex: 1, padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: '6px', fontSize: '14px', minWidth: 0 }}
+              className="hive-camera-manual-input"
             />
-            <button type="submit" disabled={!manualCode.trim()} style={{ padding: '10px 16px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: 500, cursor: manualCode.trim() ? 'pointer' : 'not-allowed', opacity: manualCode.trim() ? 1 : 0.6 }}>
+            <button type="submit" disabled={!manualCode.trim()} className="hive-camera-manual-btn">
               Scan
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Paused overlay */}
+      {status === 'paused' && !cameraUnavailable && (
+        <div className="hive-camera-overlay" role="status" aria-live="polite">
+          <span>Scan paused</span>
+          <button onClick={resume} className="hive-camera-resume-btn">Resume</button>
         </div>
       )}
     </div>

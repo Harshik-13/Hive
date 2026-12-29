@@ -78,21 +78,123 @@ body {
 button { font-family: inherit; }
 ::selection { background: var(--primary-tint); color: var(--primary-dark); }
 
-input:focus,
-button:focus {
+input:focus-visible,
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-/* ── App Shell (Student) ── */
+.hive-list-row:focus-visible,
+.hive-stu-row:focus-visible,
+.hive-stat-tile-clickable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.hive-chip:focus-visible,
+.hive-chip-stat:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.hive-menu-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ── App Shell (Mobile-first, expands to Sidebar on Desktop) ── */
 .hive-app {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  max-width: 480px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   background: var(--bg);
   overflow: hidden;
+}
+
+@media (min-width: 900px) {
+  .hive-app {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "nav header"
+      "nav main";
+    max-width: none;
+    width: 100%;
+  }
+
+  .hive-header {
+    grid-area: header;
+    padding: 16px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .hive-scroll {
+    grid-area: main;
+    padding: 24px 32px 40px;
+  }
+
+  .hive-scroll > * {
+    max-width: 1040px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+  }
+
+  .hive-bottom-nav {
+    grid-area: nav;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    border-top: none;
+    border-right: 1px solid var(--line);
+    padding: 24px 12px;
+    gap: 4px;
+    overflow-y: auto;
+  }
+
+  .hive-nav-btn {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    gap: 10px;
+    font-size: 14px;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .hive-nav-btn:hover {
+    background: var(--surface-alt);
+    color: var(--ink);
+  }
+
+  .hive-nav-btn.active {
+    background: var(--primary-tint);
+    color: var(--primary);
+  }
+
+  .hive-nav-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .hive-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
 }
 
 .hive-header {
@@ -112,7 +214,7 @@ button:focus {
 .hive-hex {
   width: 34px;
   height: 34px;
-  background: linear-gradient(150deg, var(--primary), var(--primary-dark));
+  background: var(--primary);
   clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%);
   display: flex;
   align-items: center;
@@ -209,12 +311,11 @@ button:focus {
   height: 38px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1.5px solid var(--surface);
-  box-shadow: 0 0 0 1.5px var(--line);
+  border: 1.5px solid var(--line);
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  background: linear-gradient(150deg, #B9AEF2, #8A78E6);
+  background: var(--primary);
 }
 
 .hive-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -230,11 +331,9 @@ button:focus {
 /* ── Section Title ── */
 .hive-section-title {
   font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--ink-faint);
-  margin: 22px 2px 10px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin: 24px 2px 8px;
 }
 
 /* ── Greeting ── */
@@ -251,22 +350,12 @@ button:focus {
 /* ── Active Session Card ── */
 .hive-active-card {
   margin-top: 16px;
-  background: linear-gradient(155deg, #F4F1FD 0%, #EDE7FC 100%);
-  border: 1px solid #E1D9FA;
+  background: var(--primary-tint);
+  border: 1px solid #DDD5F8;
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 20px;
   position: relative;
   overflow: hidden;
-}
-
-.hive-active-card::after {
-  content: "";
-  position: absolute;
-  right: -30px;
-  top: -30px;
-  width: 120px;
-  height: 120px;
-  background: radial-gradient(circle, rgba(91,63,224,.14), transparent 70%);
 }
 
 .hive-active-top {
@@ -481,11 +570,9 @@ button:focus {
 }
 
 .hive-ring-center-lbl {
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: .05em;
 }
 
 /* ── Chip Row (Filter) ── */
@@ -500,11 +587,11 @@ button:focus {
   border-radius: 999px;
   border: 1.5px solid var(--line);
   background: var(--surface);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   color: var(--ink-soft);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .hive-chip.active {
@@ -601,21 +688,22 @@ button:focus {
 /* ── Primary Button ── */
 .hive-primary-btn {
   width: 100%;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  background: var(--primary);
   color: #fff;
   border: none;
   border-radius: var(--radius-md);
-  padding: 15px 18px;
-  font-weight: 700;
+  padding: 14px 18px;
+  font-weight: 600;
   font-size: 14.5px;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-top: 18px;
-  box-shadow: 0 10px 22px -10px rgba(91,63,224,.6);
+  margin-top: 16px;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
+.hive-primary-btn:hover:not(:disabled) { background: var(--primary-dark); }
 
 .hive-primary-btn svg { width: 16px; height: 16px; }
 .hive-primary-btn:active { transform: scale(.985); }
@@ -691,8 +779,8 @@ button:focus {
   height: 104px;
   border-radius: 50%;
   position: relative;
-  background: linear-gradient(150deg, #BEB2F5, #8A78E6);
-  box-shadow: 0 10px 24px -10px rgba(91,63,224,.5);
+  background: var(--primary);
+  border: 2px solid var(--line);
 }
 
 .hive-profile-photo img {
@@ -761,11 +849,9 @@ button:focus {
 .hive-info-ic svg { width: 17px; height: 17px; }
 
 .hive-info-label {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-faint);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
+  font-weight: 500;
 }
 
 .hive-info-value { font-weight: 600; font-size: 15px; margin-top: 1px; }
@@ -779,16 +865,14 @@ button:focus {
 }
 
 .hive-kv .k {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-faint);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
+  font-weight: 500;
   margin-bottom: 3px;
 }
 
-.hive-kv .v { font-weight: 700; font-size: 15px; }
-.hive-kv .v.mono { font-family: var(--font-mono); font-size: 16px; }
+.hive-kv .v { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+.hive-kv .v.mono { font-family: var(--font-mono); font-size: 15px; font-variant-numeric: tabular-nums; }
 
 .hive-status-live {
   color: var(--green);
@@ -802,14 +886,6 @@ button:focus {
   height: 7px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 0 0 rgba(44,156,107,.5);
-  animation: hive-pulse 1.6s infinite;
-}
-
-@keyframes hive-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(44,156,107,.45); }
-  70% { box-shadow: 0 0 0 8px rgba(44,156,107,0); }
-  100% { box-shadow: 0 0 0 0 rgba(44,156,107,0); }
 }
 
 /* ── Textarea ── */
@@ -1155,6 +1231,7 @@ button:focus {
   box-shadow: var(--shadow-card);
   margin-bottom: 24px;
   margin-top: 10px;
+  overflow: hidden;
 }
 
 .hive-scan-icon-wrap {
@@ -1185,6 +1262,267 @@ button:focus {
   color: var(--ink-soft);
   text-align: center;
   margin: 0;
+}
+
+.hive-scanner-viewport:active {
+  transform: scale(.98);
+  border-color: var(--primary);
+}
+
+/* ── Scanner Result Card ── */
+.hive-result-card {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+}
+
+.hive-result-empty {
+  color: var(--ink-faint);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.hive-result-empty b {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14.5px;
+  margin-bottom: 3px;
+}
+
+.hive-result-filled {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.hive-result-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hive-result-icon svg { width: 20px; height: 20px; }
+
+.hive-result-text .rt-name {
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+.hive-result-text .rt-meta {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.hive-result-times {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-top: 8px;
+}
+
+.hive-result-times strong {
+  color: var(--ink);
+}
+
+/* ── Scanner Status Banners ── */
+.hive-scan-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  margin-top: 12px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hive-scan-banner-offline {
+  background: var(--amber-tint);
+  border: 1px solid var(--amber);
+  color: var(--amber);
+}
+
+.hive-scan-banner-queue {
+  background: var(--primary-tint);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+}
+
+.hive-scan-banner button {
+  padding: 6px 14px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hive-scan-banner button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* ── Camera Scanner (inside scan card) ── */
+.hive-camera-scanner {
+  width: 100%;
+  position: relative;
+}
+
+.hive-camera-viewfinder {
+  width: 100%;
+  min-height: 220px;
+  background: #000;
+}
+
+.hive-camera-viewfinder video {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 220px;
+  object-fit: cover;
+  display: block;
+}
+
+.hive-camera-viewfinder img[alt="Info icon"] {
+  display: none;
+}
+
+.hive-camera-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 2;
+}
+
+.hive-camera-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.hive-camera-unavailable {
+  padding: 16px 20px;
+  text-align: center;
+}
+
+.hive-camera-error-text {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0 0 12px;
+  line-height: 1.4;
+}
+
+.hive-camera-retry-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.hive-camera-manual-form {
+  display: flex;
+  gap: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.hive-camera-manual-input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.hive-camera-manual-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.hive-camera-manual-btn {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.hive-camera-manual-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hive-camera-resume-btn {
+  padding: 8px 16px;
+  background: #fff;
+  color: var(--ink);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* html5-qrcode overrides — remove library chrome inside our card */
+.hive-camera-viewfinder #qr-reader {
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+.hive-camera-viewfinder #qr-reader__scan_region {
+  min-height: 220px;
+}
+
+.hive-camera-viewfinder #qr-reader__scan_region video {
+  width: 100% !important;
+  height: auto !important;
+  object-fit: cover;
+}
+
+.hive-camera-viewfinder #qr-reader__dashboard {
+  display: none !important;
 }
 
 /* ── Faculty Stat Tiles (Reports) ── */
@@ -1322,10 +1660,222 @@ button:focus {
   align-items: center;
 }
 
+/* ── Faculty Dashboard Card Title ── */
+.hive-card-title {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 14px;
+}
+
+/* ── Faculty List Head (Dashboard Table Header) ── */
+.hive-list-head {
+  display: flex;
+  align-items: center;
+  padding: 0 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.hive-list-head .c-name { flex: 1; }
+.hive-list-head .c-section { width: 64px; }
+.hive-list-head .c-status { width: 64px; }
+.hive-list-head .c-arrow { width: 20px; }
+
+/* ── Faculty Student Row (Dashboard Table Row) ── */
+.hive-stu-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  gap: 0;
+}
+
+.hive-stu-row:last-child { border-bottom: none; }
+.hive-stu-row:active { background: var(--surface-alt); }
+
+.hive-stu-row .c-name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hive-stu-row .c-name .nm {
+  font-weight: 700;
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hive-stu-row .c-section {
+  width: 64px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-family: var(--font-mono);
+}
+
+.hive-stu-row .c-status {
+  width: 64px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.hive-stu-row .c-status .bd {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+
+.hive-stu-row .c-arrow {
+  width: 20px;
+  display: flex;
+  justify-content: flex-end;
+  color: var(--ink-faint);
+}
+
+/* ── Faculty Chip Row (Status Filter) ── */
+.hive-chip-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hive-chip {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.hive-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* ── Faculty Chip Stat (Attendance by Date) ── */
+.hive-chip-stat {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.hive-chip-stat .n {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hive-chip-stat .l {
+  font-size: 10.5px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  margin-top: 1px;
+}
+
+.hive-chip-stat.active {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.hive-chip-stat.active .n,
+.hive-chip-stat.active .l {
+  color: #fff;
+}
+
+/* ── Faculty KV Grid (Student Details, 2-column) ── */
+.hive-kv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 12px;
+  margin-top: 16px;
+}
+
+.hive-kv-grid .kv .k {
+  font-size: 12px;
+  color: var(--ink-faint);
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+
+.hive-kv-grid .kv .v {
+  font-weight: 600;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hive-kv-grid .kv .v.mono {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Faculty Date Nav Card ── */
+.hive-date-nav-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+
+.hive-date-nav-card button {
+  background: var(--surface-alt);
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.hive-date-nav-card .date-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+
+/* ── Faculty Settings Two-Card Layout ── */
+.hive-settings-danger-card {
+  margin-top: 14px;
+}
+
 @media (max-width: 480px) {
   .hive-attendance-grid { grid-template-columns: 1fr; }
   .hive-stat-pills { grid-template-columns: repeat(2, 1fr); }
   .hive-att-grid-row { grid-template-columns: 1.5fr 1fr 1fr 1fr; font-size: 12px; }
+  .hive-kv-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Login Screen ── */
@@ -1336,14 +1886,35 @@ button:focus {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 40px 30px;
+  padding: 24px 16px;
   min-height: 100dvh;
+  background: var(--page);
+}
+
+.hive-login-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 36px 28px;
+}
+
+.hive-login-gsi {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 300px;
+  min-height: 44px;
 }
 
 .hive-login-hex {
   width: 64px;
   height: 64px;
-  background: linear-gradient(150deg, var(--primary), var(--primary-dark));
+  background: var(--primary);
   clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%);
   display: flex;
   align-items: center;
@@ -1373,10 +1944,10 @@ button:focus {
   width: 100%;
   max-width: 300px;
   background: var(--surface);
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   padding: 14px 18px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14.5px;
   color: var(--ink);
   cursor: pointer;
@@ -1384,8 +1955,7 @@ button:focus {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  box-shadow: var(--shadow-card);
-  transition: transform .15s ease;
+  transition: background-color .15s ease, transform .15s ease;
 }
 
 .hive-google-btn:active { transform: scale(.985); }

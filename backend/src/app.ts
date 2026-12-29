@@ -19,7 +19,6 @@ import facultyRoutes from './routes/faculty';
 
 import dashboardRoutes from './routes/dashboard';
 import profileRoutes from './routes/profile';
-import studentImportRoutes from './routes/studentImport';
 
 const app = express();
 
@@ -43,7 +42,6 @@ app.use('/api', facultyRoutes);
 
 app.use('/api', dashboardRoutes);
 app.use('/api', profileRoutes);
-app.use('/api', studentImportRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'NOT_FOUND', message: 'Route not found' });

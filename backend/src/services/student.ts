@@ -13,10 +13,11 @@ interface StudentRow {
   section: string | null;
   status: string;
   created_at: string;
+  onboarded: boolean;
 }
 
 function rowToStudent(row: StudentRow) {
-  return { id: row.id, roll: row.roll, name: row.name, email: row.email, branch: row.branch, section: row.section, status: row.status, createdAt: row.created_at };
+  return { id: row.id, roll: row.roll, name: row.name, email: row.email, branch: row.branch, section: row.section, status: row.status, createdAt: row.created_at, onboarded: row.onboarded };
 }
 
 export async function listStudents(page: number, limit: number, status?: string, search?: string) {
@@ -27,22 +28,22 @@ export async function listStudents(page: number, limit: number, status?: string,
   const params: Array<string | number> = [];
 
   if (status === 'invited' || status === 'enrolled' || status === 'suspended' || status === 'departed') {
-    conditions.push(`status = $${params.length + 1}`);
+    conditions.push(`s.status = $${params.length + 1}`);
     params.push(status);
   }
 
   if (search && search.trim()) {
     const pattern = `%${search.trim()}%`;
-    conditions.push(`(name ILIKE $${params.length + 1} OR roll ILIKE $${params.length + 2} OR email ILIKE $${params.length + 3})`);
+    conditions.push(`(s.name ILIKE $${params.length + 1} OR s.roll ILIKE $${params.length + 2} OR s.email ILIKE $${params.length + 3})`);
     params.push(pattern, pattern, pattern);
   }
 
   const whereClause = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
 
-  const countResult = await db.query(`SELECT COUNT(*) as total FROM students${whereClause}`, params);
+  const countResult = await db.query(`SELECT COUNT(*) as total FROM students s${whereClause}`, params);
   const total = parseInt(countResult.rows[0].total, 10);
 
-  const result = await db.query(`SELECT * FROM students${whereClause} ORDER BY roll ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]);
+  const result = await db.query(`SELECT s.*, EXISTS (SELECT 1 FROM users u WHERE LOWER(u.email) = LOWER(s.email) AND u.google_sub IS NOT NULL) AS onboarded FROM students s${whereClause} ORDER BY s.roll ASC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`, [...params, limit, offset]);
   const rows: StudentRow[] = result.rows as StudentRow[];
 
   return { students: rows.map(rowToStudent), total, page, limit, totalPages: Math.ceil(total / limit) };
@@ -77,7 +78,7 @@ export async function adminSearchStudents(searchTerm: string) {
   const db = getDb();
   const pattern = `%${searchTerm}%`;
   const result = await db.query(`
-    SELECT s.id, s.roll, s.name, s.email, s.branch, s.section, s.status, s.source, s.created_at,
+    SELECT s.id, s.roll, s.name, s.email, s.branch, s.section, s.status, s.created_at,
       CASE WHEN u.id IS NOT NULL THEN true ELSE false END AS activated
     FROM students s
     LEFT JOIN users u ON u.email = s.email AND u.role_id = 'student'
@@ -93,7 +94,6 @@ export async function adminSearchStudents(searchTerm: string) {
     branch: row.branch,
     section: row.section,
     status: row.status,
-    source: row.source,
     activated: row.activated,
     createdAt: row.created_at,
   }));
@@ -101,7 +101,7 @@ export async function adminSearchStudents(searchTerm: string) {
 
 export async function createStudent(roll: string, name: string, actorId: number, ip?: string, branch?: string, section?: string) {
   const db = getDb();
-  const email = `${roll.toLowerCase()}${config.activation.studentEmailDomain}`;
+  const email = `${roll.toLowerCase()}${config.students.emailDomain}`;
 
   await db.query('BEGIN');
   let rolledBack = false;

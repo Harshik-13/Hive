@@ -1,5 +1,4 @@
 import { initDb, getDb, closeDb } from './index';
-import bcrypt from 'bcryptjs';
 import { logger } from '../utils/logger';
 
 export async function seed(options?: { skipClose?: boolean }): Promise<void> {
@@ -21,22 +20,25 @@ export async function seed(options?: { skipClose?: boolean }): Promise<void> {
   await db.query("INSERT INTO roles (id, name) VALUES ('faculty', 'faculty')");
   await db.query("INSERT INTO roles (id, name) VALUES ('admin', 'admin')");
 
-  const adminHash = bcrypt.hashSync('Harshverse', 12);
+  const bootstrapAdminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+  const bootstrapAdminName = process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'System Admin';
+  if (bootstrapAdminEmail) {
+    await db.query(
+      "INSERT INTO users (email, name, role_id, status) VALUES ($1, $2, 'admin', 'active') ON CONFLICT (email) DO NOTHING",
+      [bootstrapAdminEmail, bootstrapAdminName]
+    );
+  } else {
+    await db.query(
+      "INSERT INTO users (email, name, role_id, status) VALUES ('admin@workspace.com', 'System Admin', 'admin', 'active')"
+    );
+  }
+
   await db.query(
-    "INSERT INTO users (email, name, password_hash, role_id, status) VALUES ('admin@workspace.com', 'System Admin', $1, 'admin', 'active')",
-    [adminHash]
+    "INSERT INTO users (email, name, role_id, status) VALUES ('faculty@workspace.com', 'Demo Faculty', 'faculty', 'active')"
   );
 
-  const facultyHash = bcrypt.hashSync('faculty123', 12);
   await db.query(
-    "INSERT INTO users (email, name, password_hash, role_id, status) VALUES ('faculty@workspace.com', 'Demo Faculty', $1, 'faculty', 'active')",
-    [facultyHash]
-  );
-
-  const studentUserHash = bcrypt.hashSync('student123', 12);
-  await db.query(
-    "INSERT INTO users (email, name, password_hash, role_id, status) VALUES ('student@workspace.com', 'Demo Student', $1, 'student', 'active')",
-    [studentUserHash]
+    "INSERT INTO users (email, name, role_id, status) VALUES ('student@workspace.com', 'Demo Student', 'student', 'active')"
   );
 
   await db.query(

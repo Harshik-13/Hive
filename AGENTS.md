@@ -30,12 +30,25 @@ This is the **Hive (workspace attendance) system** — NOT a hostel meal attenda
 5. Use transactions for session state changes (race condition prevention).
 6. Prefer existing patterns over new patterns.
 
-### After Implementation
+### After Implementation (Beru Discipline)
 
-1. Verify existing functionality is preserved.
+Mandatory post-task loop — every task, no matter how small:
+
+```
+IMPLEMENT → TEST → SECURITY CHECK → RECONCILE ALL AFFECTED MARKDOWN →
+UPDATE docs/STATE.md → UPDATE CHANGELOG.md → VERIFY CONSISTENCY → COMMIT
+```
+
+1. Verify existing functionality is preserved and run available builds/tests.
 2. Check for remaining hostel/meal references.
-3. Run tests if available.
-4. No commits unless explicitly asked.
+3. Use evidence-based status vocabulary — never upgrade without evidence:
+   - `IMPLEMENTED` — code exists and is wired
+   - `TESTED` — tests exist and pass
+   - `RUNTIME_VERIFIED` — actually executed and observed
+   - `USER_VERIFIED` — explicitly confirmed by user
+   - `BLOCKED` / `PARTIAL` / `NOT VERIFIED`
+4. Reconcile affected Markdown docs (`docs/STATE.md`, `CHANGELOG.md`, `ARCHITECTURE.md` if architecture changed).
+5. Commit completed work and its doc updates together as a single coherent commit (unless the user explicitly says not to). Never commit secrets or `.env` files.
 
 ## Common Terms Mapping
 

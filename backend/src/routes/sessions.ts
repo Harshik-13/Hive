@@ -8,7 +8,7 @@ import { validateBody } from '../utils/validation';
 
 const router = Router();
 
-router.get('/sessions/live', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/sessions/live', requireAuth, requireRole('admin', 'faculty'), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const [liveCount, liveStudents] = await Promise.all([getLiveSessionCount(), getLiveStudents()]);
     res.json({ data: { count: liveCount, students: liveStudents } });
@@ -72,9 +72,9 @@ router.get('/sessions', requireAuth, async (req: Request, res: Response, next: N
 router.get('/sessions/:id', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const session = await getSessionById(parseInt(req.params.id as string, 10));
-    if (req.user!.role === 'student' && session.studentId !== req.user!.userId) {
+    if (req.user!.role === 'student') {
       const db = getDb();
-      const ownResult = await db.query('SELECT s.id FROM students s JOIN users u ON s.email = u.email WHERE u.id = $1', [req.user!.userId]);
+      const ownResult = await db.query('SELECT s.id FROM students s JOIN users u ON LOWER(s.email) = LOWER(u.email) WHERE u.id = $1', [req.user!.userId]);
       if (ownResult.rows.length === 0 || (ownResult.rows[0] as { id: number }).id !== session.studentId) {
         res.status(403).json({ error: 'INSUFFICIENT_PERMISSIONS', message: 'You do not own this resource' });
         return;

@@ -41,6 +41,7 @@ export interface Student {
   hostel: string | null;
   status: StudentStatus;
   createdAt: string;
+  onboarded: boolean;
 }
 
 export interface ProfileData {

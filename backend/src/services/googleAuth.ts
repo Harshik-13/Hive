@@ -133,7 +133,7 @@ export async function loginWithGoogleToken(idToken: string, ip?: string): Promis
   const emailLocalPart = email.split('@')[0];
   const roll = emailLocalPart.toUpperCase();
 
-  const USER_COLS = 'id, email, name, role_id, status, password_changed_at, google_sub, profile_picture';
+  const USER_COLS = 'id, email, name, role_id, status, google_sub, profile_picture';
 
   const subResult = await db.query(`SELECT ${USER_COLS} FROM users WHERE google_sub = $1`, [claims.sub]);
 
@@ -225,7 +225,6 @@ interface GoogleUserRow {
   name: string;
   role_id: string;
   status: string;
-  password_changed_at: string | null;
   google_sub: string | null;
   profile_picture: string | null;
 }
@@ -301,7 +300,7 @@ async function provisionStudentUser(
      ON CONFLICT (email) DO UPDATE SET
        google_sub = COALESCE(users.google_sub, EXCLUDED.google_sub),
        profile_picture = COALESCE(EXCLUDED.profile_picture, users.profile_picture)
-     RETURNING id, email, name, role_id, status, password_changed_at, google_sub, profile_picture`,
+      RETURNING id, email, name, role_id, status, google_sub, profile_picture`,
     [email, claims.name || '', claims.sub, claims.picture || null]
   );
 
