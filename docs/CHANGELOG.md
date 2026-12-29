@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### PWA Blockers Fixed (Pre-Phase 5)
+- **Service worker SyntaxError & cache strategy** (`frontend/public/sw.js`):
+  - Removed TypeScript type annotations (`NotificationOptions`, parameter type annotation) that caused `sw.js` to fail registration in browsers.
+  - Bumped cache to `hive-v2`, skipped cross-origin requests (Google Sign-In scripts, fonts), kept `/api/*` network-only (`503` JSON when offline), switched navigation/`index.html` to **network-first** so new deploys serve fresh HTML, and cached same-origin static assets cache-first.
+  - Updated push notification default icon/badge to `/icon-192.png`.
+- **PWA icons & iOS meta tags** (`frontend/public/manifest.json`, `frontend/index.html`, `frontend/public/*.png`):
+  - Generated `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, and `apple-touch-icon.png` from `favicon.svg` via `sharp`.
+  - Split manifest icons into separate `"any"` and `"maskable"` PNG entries (plus SVG fallback) and updated shortcut icons to PNG.
+  - Added `apple-touch-icon`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`, and `apple-mobile-web-app-title` in `frontend/index.html`.
+- **Verification**: `node --check frontend/public/sw.js` (`SW_EXIT=0`), `ICONS_OK`, `FE_BUILD=0`. Runtime SW install/push testing pending live HTTPS deployment in Phase 5.
+
 ### Dead Code & Stale File Cleanup
 - Removed unreferenced tracked source files: `frontend/src/services/offlineQueue.ts` (offline scan sync disabled in V1) and `frontend/src/pages/StudentsPage.tsx` (superseded by `AdminStudentsPage.tsx` / `FacultyStudentsPage.tsx`).
 - Removed untracked leftover empty root directories (`passport/`, `scripts/`, `tests/`) and stale `.playwright-mcp/` debug logs/snapshots.
