@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 3–4 CodeRabbit Fixes
+- **Camera re-arming on resume** (`frontend/src/components/scanner/CameraScanner.tsx`): restarted the `1,200ms` absence timer when decoding resumes if `lastScanRef` is still set, preventing a card removed during processing from being suppressed on its next return.
+- **UUID fallback generation** (`frontend/src/components/scanner/CameraScanner.tsx`, `frontend/src/hooks/useScanner.ts`): replaced `evt_...` fallback IDs with RFC 4122 v4 UUID generation (`crypto.getRandomValues` with `Math.random` fallback).
+- **Reactive offline notice** (`frontend/src/pages/Scanner.tsx`): subscribed to `online` / `offline` window events with cleanup so the offline notice updates while the page is idle.
+- **Sessions list race & keyboard guard** (`frontend/src/pages/SessionsPage.tsx`): added `requestIdRef` cancellation to prevent obsolete responses from overwriting current rows/pagination/loading/error state, and guarded row `onKeyDown` with `e.target !== e.currentTarget` so Enter/Space on the Archive button does not navigate.
+- **Session detail safety & archived terminal state** (`frontend/src/pages/SessionDetailPage.tsx`, `backend/src/services/session.ts`):
+  - Only include `categoryId` in enrichment saves when changed, and skip the backend active-category check when `categoryId` is unchanged (fixes summary-only edits on archived categories).
+  - Tracked current route `id` in `currentIdRef` so late enrichment save responses do not overwrite another session after navigation.
+  - Handled terminal `archived` / `completed` sessions with `exitTime === null` without showing `"In progress"` or live duration (distinguishing auto-closed rows via `closedAt`).
+- **Verification**: `FE_BUILD=0`, `FE_TEST=0` (3/3 files, 15/15 passed), `BE_BUILD=0`, `phase2.attendance.integration.test.ts` (6/6 passed).
+
 ### Phase 4 — Security & Verification Hardening
 - **Migration concurrency safety** (`backend/src/db/migrate.ts`): guarded `users_status_check` and `students_academic_year_check` inside `DO $$` blocks with `pg_advisory_xact_lock` and `pg_constraint` existence/definition checks to prevent `42710` duplicate-constraint races.
 - **Test DB setup ordering** (`backend/tests/helpers/setupDb.ts`): wrapped `initDb`/`migrate`/`seed` inside `beforeAll(..., 30000)` so Vitest awaits setup before running tests or closing the pool (eliminates the `health.test.ts` unhandled pool-closed rejection).

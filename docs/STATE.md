@@ -11,8 +11,8 @@ Last updated: 2026-12-29
 | Phase 0 (self-registration, restricted onboarding token, Admin/Faculty approval) + CodeRabbit fixes | `TESTED` | `backend/tests/phase0.onboarding.integration.test.ts` — 4/4 passed (pushed) |
 | Phase 1 (`closed_at`, `scan_idempotency_keys`, partial unique index, safe `created` reconciliation, DB URL redaction) | `TESTED` | `backend/tests/phase1.integrity.integration.test.ts` — 5/5 passed (pushed) |
 | Phase 2 (canonical roll lookup, V1 scan engine, idempotency, advisory locks, `enrichment`, honest auto-complete, 410 deprecations, per-user limiters) | `TESTED` | `backend/tests/phase2.attendance.integration.test.ts` — 6/6 passed (pushed) |
-| Phase 3 (frame-absence re-arming, `Auto/Entry/Exit` toggle, `clientEventId`, passive student dashboard, optional enrichment card, offline queue & deprecated UI removed) | `TESTED` | `FE_BUILD=0`, `FE_TEST=0` — 3/3 files, 15/15 passed (local) |
-| Phase 4 (migration constraint advisory locks, `setupDb.ts` `beforeAll`, legacy integration tests aligned to V1, static secret/XSS scan) | `TESTED` | Full backend suite: 14/15 files (191/192) + `googleAuth.integration.test.ts` 30/30 passed; zero hardcoded secrets or dangerous DOM sinks |
+| Phase 3 (frame-absence re-arming, `Auto/Entry/Exit` toggle, `clientEventId`, passive student dashboard, optional enrichment card, offline queue & deprecated UI removed) + CodeRabbit fixes | `TESTED` | `FE_BUILD=0`, `FE_TEST=0` — 3/3 files, 15/15 passed (local) |
+| Phase 4 (migration constraint advisory locks, `setupDb.ts` `beforeAll`, legacy integration tests aligned to V1, static secret/XSS scan) + CodeRabbit fixes | `TESTED` | Full backend suite: 14/15 files (191/192) + `googleAuth.integration.test.ts` 30/30 passed + `phase2` 6/6 passed after enrichment fix; zero hardcoded secrets or dangerous DOM sinks |
 | Phase 4 live desktop/mobile E2E | `NOT VERIFIED` | Not yet run — paused for review |
 | Backend build (`tsc`) | `TESTED` | Passed (`BE_BUILD=0`) |
 | Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`) |

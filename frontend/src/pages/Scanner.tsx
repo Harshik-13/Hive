@@ -45,6 +45,18 @@ const MODES: { key: ScanMode; label: string }[] = [
 export default function Scanner() {
   const { lastResult, isProcessing, mode, setMode, handleScan, dismissResult } = useScanner();
   const [cameraActive, setCameraActive] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const handleScanWithFeedback = useCallback(async (barcode: string, clientEventId?: string) => {
     await handleScan(barcode, clientEventId);
@@ -152,7 +164,7 @@ export default function Scanner() {
       </div>
 
       {/* Offline warning */}
-      {!navigator.onLine && (
+      {!isOnline && (
         <div className="hive-alert-error" role="status" aria-live="assertive" style={{ marginTop: 12 }}>
           Offline — connect to the internet to record attendance.
         </div>

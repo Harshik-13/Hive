@@ -321,7 +321,7 @@ export async function updateSessionEnrichment(
       throw new ConflictError('INVALID_TRANSITION', 'Optional work details can only be updated on completed sessions');
     }
 
-    if (normalizedCategoryId !== undefined && normalizedCategoryId !== null) {
+    if (normalizedCategoryId !== undefined && normalizedCategoryId !== null && normalizedCategoryId !== session.category_id) {
       const catRes = await client.query('SELECT id, status FROM categories WHERE id = $1', [normalizedCategoryId]);
       if (catRes.rows.length === 0) throw new NotFoundError('Category');
       if ((catRes.rows[0] as { status: string }).status !== 'active') {

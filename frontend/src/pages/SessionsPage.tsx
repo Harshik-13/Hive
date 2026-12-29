@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../store/AuthContext';
 import { sessionsApi } from '../services/apiService';
@@ -27,18 +27,27 @@ export default function SessionsPage() {
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const requestIdRef = useRef(0);
 
   const load = useCallback(() => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError('');
     sessionsApi.list({ page, limit: 20, status: statusFilter, studentId })
       .then((res) => {
+        if (requestId !== requestIdRef.current) return;
         setSessions(res.data);
         setTotal(res.pagination.total);
         setTotalPages(Math.max(1, res.pagination.totalPages));
       })
-      .catch((err) => setError(err?.message || 'Failed to load sessions'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (requestId !== requestIdRef.current) return;
+        setError(err?.message || 'Failed to load sessions');
+      })
+      .finally(() => {
+        if (requestId !== requestIdRef.current) return;
+        setLoading(false);
+      });
   }, [page, statusFilter, studentId]);
 
   useEffect(() => {
@@ -100,7 +109,13 @@ export default function SessionsPage() {
                 className="hive-list-row"
                 style={{ cursor: 'pointer' }}
                 onClick={() => navigate(`/sessions/${s.id}`)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/sessions/${s.id}`); } }}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/sessions/${s.id}`);
+                  }
+                }}
                 tabIndex={0}
                 role="button"
               >

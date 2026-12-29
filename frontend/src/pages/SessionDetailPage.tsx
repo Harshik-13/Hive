@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../store/AuthContext';
 import { sessionsApi, categoriesApi } from '../services/apiService';
@@ -35,6 +35,8 @@ export default function SessionDetailPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [, setTick] = useState(0);
+  const currentIdRef = useRef(id);
+  currentIdRef.current = id;
 
   useEffect(() => {
     if (!id) return;
@@ -68,21 +70,31 @@ export default function SessionDetailPage() {
 
   async function handleSaveEnrichment() {
     if (!session) return;
+    const savedSessionId = session.id;
+    const nextCategory = selectedCategory === '' ? null : (selectedCategory as number);
+    const payload: { categoryId?: number | null; summary?: string | null } = {
+      summary: summary.trim() === '' ? null : summary.trim(),
+    };
+    if (nextCategory !== (session.categoryId ?? null)) {
+      payload.categoryId = nextCategory;
+    }
+
     setSaving(true);
     setError('');
     setSuccess('');
     try {
-      const res = await sessionsApi.updateEnrichment(session.id, {
-        categoryId: selectedCategory === '' ? null : (selectedCategory as number),
-        summary: summary.trim() === '' ? null : summary.trim(),
-      });
+      const res = await sessionsApi.updateEnrichment(savedSessionId, payload);
+      if (currentIdRef.current !== String(savedSessionId)) return;
       setSession(res.data);
       setSuccess('Work details saved');
     } catch (err: unknown) {
+      if (currentIdRef.current !== String(savedSessionId)) return;
       const apiErr = err as { message?: string };
       setError(apiErr?.message || 'Failed to save work details');
     } finally {
-      setSaving(false);
+      if (currentIdRef.current === String(savedSessionId)) {
+        setSaving(false);
+      }
     }
   }
 
@@ -96,7 +108,9 @@ export default function SessionDetailPage() {
 
   const isActive = session.status === 'active';
   const isCompleted = session.status === 'completed';
-  const isAutoClosedNoExit = isCompleted && !session.exitTime;
+  const isArchived = session.status === 'archived';
+  const isAutoClosedNoExit = (isCompleted || isArchived) && !session.exitTime && Boolean(session.closedAt);
+  const isTerminalNoExit = (isCompleted || isArchived) && !session.exitTime;
   const isOwner = user?.role === 'student' && session.studentId === (user?.studentId ?? user?.id);
   const canEnrich = isCompleted && (isOwner || user?.role === 'admin' || user?.role === 'faculty');
 
@@ -124,13 +138,15 @@ export default function SessionDetailPage() {
                 ? `${formatDate(session.exitTime)}, ${formatTime(session.exitTime)}`
                 : isAutoClosedNoExit
                   ? 'Exit not recorded (auto-closed)'
-                  : 'In progress'}
+                  : isTerminalNoExit
+                    ? (isArchived ? 'Exit not recorded (archived)' : 'Exit not recorded')
+                    : 'In progress'}
             </div>
           </div>
           <div className="hive-kv">
             <div className="k">Duration</div>
             <div className="v mono">
-              {isAutoClosedNoExit ? 'Unverified' : formatDuration(session.entryTime, session.exitTime)}
+              {isTerminalNoExit ? 'Unverified' : formatDuration(session.entryTime, session.exitTime)}
             </div>
           </div>
           <div className="hive-kv">
