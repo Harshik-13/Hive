@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Dead Code & Stale File Cleanup
+- Removed unreferenced tracked source files: `frontend/src/services/offlineQueue.ts` (offline scan sync disabled in V1) and `frontend/src/pages/StudentsPage.tsx` (superseded by `AdminStudentsPage.tsx` / `FacultyStudentsPage.tsx`).
+- Removed untracked leftover empty root directories (`passport/`, `scripts/`, `tests/`) and stale `.playwright-mcp/` debug logs/snapshots.
+- Verified `FE_BUILD=0` and `FE_TEST=0` (3/3 files, 15/15 passed).
+
 ### Phase 3–4 CodeRabbit Fixes
 - **Camera re-arming on resume** (`frontend/src/components/scanner/CameraScanner.tsx`): restarted the `1,200ms` absence timer when decoding resumes if `lastScanRef` is still set, preventing a card removed during processing from being suppressed on its next return.
 - **UUID fallback generation** (`frontend/src/components/scanner/CameraScanner.tsx`, `frontend/src/hooks/useScanner.ts`): replaced `evt_...` fallback IDs with RFC 4122 v4 UUID generation (`crypto.getRandomValues` with `Math.random` fallback).
