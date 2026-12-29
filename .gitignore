@@ -1,7 +1,7 @@
 # Environment
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
 # Database
 *.db
@@ -34,8 +34,8 @@ uploads/
 *.log
 logs/
 
-# typescript
-*.tsbuildinfo
+# Test coverage
+coverage/
 
 backend/data/imports/*.xlsx
 
@@ -46,5 +46,6 @@ ecret*
 .gemini/
 .opencode/
 .impeccable/
+.stitch/
 backend/backups/
 
