@@ -2,25 +2,21 @@
 
 Role-based platform that records student attendance and daily work activity inside the startup workspace.
 
-![Status](https://img.shields.io/badge/status-production-brightgreen)
-![Tests](https://img.shields.io/badge/tests-177%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-ReadyVersion--1.4-blue)
+![Status](https://img.shields.io/badge/status-phase--0--complete-blue)
+![Plan](https://img.shields.io/badge/plan-V1--redesign-indigo)
 
 ---
 
 ## Features
 
-- **Role-based access** — Admin, Faculty, and Student dashboards with role-specific views
-- **QR/Barcode scanning** — Camera-based entry/exit scanning via `html5-qrcode`
-- **Session lifecycle** — Entry → Active → Summary → Completed with auto-completion
-- **Notifications** — Real-time push notifications for entry/exit/completion events
-- **Student stats** — Hive ring animation, streak tracking, session history with filters
-- **Faculty review** — Approve/reject sessions with feedback
-- **Management** — Students, categories, sessions, activity logs, faculty management
-- **Student import** — Bulk import from `.xlsx` with branch/section mapping
-- **Authentication** — Google OAuth with domain gate (`/api/auth/google`), JWT session tokens
-- **Security** — IDOR protection, rate limiting, audit logging, Google OAuth domain gating
-- **Mobile-first UI** — Flat design with hairline borders, bottom nav, viewport-locked layout
+- **Role-based access** — Admin, Faculty, and Student dashboards with role-specific views and responsive desktop sidebar / mobile bottom nav
+- **Student self-registration & approval (Phase 0)** — Google OAuth with validated `STUDENT_ROLL_REGEX`, restricted onboarding JWT (`scope: 'onboarding'`), minimal profile (name, branch, section, academic year 1–4), and shared Admin/Faculty **Approvals** queue
+- **QR/Barcode scanning** — Camera-based entry/exit scanning via `html5-qrcode` (Faculty & Admin)
+- **Session lifecycle (V1 target)** — `ACTIVE → COMPLETED` with optional post-session category & description (no mandatory summary or faculty approval; see `docs/V1_REDESIGN_PLAN.md`)
+- **Notifications** — Web push (VAPID) and in-app notifications
+- **Student stats & history** — Duration, streaks, and paginated history
+- **Management** — Server-side paginated students, faculty, categories, sessions, activity logs
+- **Security** — Server-side RS256 JWKS Google OAuth, fail-closed JWT `scope` check, `withTransaction` + atomic `logAuditTx`, IDOR protection, rate limiting
 
 ---
 
@@ -59,7 +55,7 @@ Google OAuth is the only login method. Two login domains are allowed:
 - **`@vnrvjiet.in`** — College email accounts
 - **`@gmail.com`** — Approved dev/test accounts (configured via `ALLOWED_EMAIL_DOMAINS`)
 
-Dev accounts are pre-provisioned in the database with admin and faculty roles. Students are auto-provisioned on first Google login.
+Dev accounts are pre-provisioned in the database with admin and faculty roles. New students self-register via Google OAuth, submit their profile (branch, section, academic year 1–4), and receive restricted onboarding access until approved by Admin or Faculty.
 
 ### Run Tests
 
@@ -77,19 +73,17 @@ npm test    # 177 tests across 13 test suites
 - **Auth**: Google OAuth (`/api/auth/google`) + JWT session tokens
 - **Scanning**: html5-qrcode (camera-based QR/barcode)
 - **Database**: PostgreSQL (node-postgres)
-- **Email**: Nodemailer (Gmail SMTP)
 - **Push**: web-push (VAPID)
 - **Testing**: Vitest + Supertest
 
 ---
 
-## Core Workflow
+## Core Workflow (V1)
 
-1. **Faculty scans** student barcode → creates workspace session
-2. **Student** selects work category → session becomes active
-3. **Faculty exits** session on second scan → session awaits summary
-4. **Student submits** summary → session completed
-5. **Admin** can scan, manage categories, view audit logs
+1. **Student self-registers** with `@vnrvjiet.in` Google account → completes profile → waits in **Approvals** queue
+2. **Admin or Faculty approves** registration → student gets full access on sign-in
+3. **Faculty or Admin scans** student barcode → creates `ACTIVE` session on entry, immediately `COMPLETED` on exit
+4. **Student** optionally adds a work category and short description later (never blocks attendance)
 
 ---
 

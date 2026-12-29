@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| `production-mvp-1` | ✅ |
+| `main` (V1 Redesign — Phase 0+) | Yes |
 
 ---
 
@@ -31,7 +31,7 @@ Instead, report it privately by emailing the project maintainer or opening a [Gi
 
 ## Security Baseline
 
-All code in this project must follow the mandatory security requirements documented in [SECURITY BASELINE](docs/security-baseline.md).
+All code in this project must follow the mandatory security requirements documented in [PRINCIPLES.md](PRINCIPLES.md) and [docs/V1_REDESIGN_PLAN.md](docs/V1_REDESIGN_PLAN.md).
 
 ### Key requirements:
 

@@ -17,14 +17,13 @@ Last updated: 2026-12-29
 
 ## Next Steps
 
-1. Start servers and manually verify signed-in Student, Faculty, and Admin dashboards on desktop and mobile.
-2. Add multi-stage `Dockerfile` and `render.yaml` (free Render web service + external free Postgres, mirroring Beru).
+1. Accept Phase 0 and begin **Phase 1 (Database Integrity & Transaction Foundation)** per `docs/V1_REDESIGN_PLAN.md`.
+2. Proceed through Phase 2 (Attendance Engine), Phase 3 (Frontend Alignment), Phase 4 (Security & E2E), and Phase 5 (free Render Docker + external Postgres deployment).
 3. Apply new project name once chosen (user-facing strings, manifest, titles, legal pages, docs).
-4. Re-run backend integration tests and final review before live demo.
 
 ## Open Minor Items
 
 - `FacultyStudentDetailPage.tsx` shows `'-'` for Duration and Today's work (`sessionsStatsApi.live()` does not return `categoryName`/`duration`).
-- `backend/src/services/session.ts` `dateTo` uses `' 23:59:59'` instead of end-of-day inclusive millisecond / next-day exclusive bound.
-- `Login.tsx` displays a generic error message instead of surfacing `DOMAIN_NOT_ALLOWED` / backend error text.
+- `backend/src/services/session.ts` `dateTo` uses `' 23:59:59'` instead of an exclusive next-day boundary (scheduled in Phase 2).
+- `backend/src/index.ts` logs raw `DATABASE_URL` password on startup (scheduled for redaction in Phase 1).
 - 5 remaining `global.css` rules (lines ~358, 906, 1152, 1517, 1599) still use `text-transform: uppercase` or `box-shadow`.

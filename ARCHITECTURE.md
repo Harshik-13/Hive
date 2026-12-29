@@ -33,48 +33,46 @@ No separate Android applications. No duplicate frontends. No separate scanner ap
 | ActivityLog | Audit trail for all system actions |
 | Role | Defines permissions (Student, Faculty, Admin) |
 
-### WorkspaceSession States
+### WorkspaceSession States (V1 Target — see `docs/V1_REDESIGN_PLAN.md`)
 
 ```
-PENDING  →  ACTIVE  →  COMPLETED
- (entry)    (category   (summary
-             selected)   submitted)
+ACTIVE  →  COMPLETED
+ (entry)    (exit scan / manual exit / 24h auto-complete with exit_time = NULL)
 ```
+
+*(Optional post-completion enrichment: students may add or edit `category_id` and `summary` on their own completed sessions without blocking attendance. Legacy `created` and `awaiting_summary` states are being retired in Phases 1–2; `archived` remains Admin-only.)*
 
 ---
 
-## Core Workflow
+## Core Workflow (V1)
 
-### Entry Flow
-
-```
-Faculty logs into PWA
-  ↓
-Faculty scans student barcode
-  ↓
-Backend verifies student identity
-  ↓
-If no active session exists:
-  → Create WorkspaceSession (status: PENDING)
-  → Send notification to student
-  → Student selects today's work category
-  → Session becomes ACTIVE
-```
-
-### Exit Flow
+### Onboarding Flow (Phase 0 — Implemented)
 
 ```
-Faculty scans student barcode
+Student signs in with VNR VJIET Google account
   ↓
-Backend finds active WorkspaceSession
+Backend verifies RS256 ID token + domain + STUDENT_ROLL_REGEX
   ↓
-Close session (status: COMPLETED)
+Existing users (Admin/Faculty) resolved FIRST before roll validation
   ↓
-Send notification to student
+New/unapproved student receives restricted onboarding JWT (scope: 'onboarding', 1h)
   ↓
-Student submits work summary
+Student completes minimal profile (name, branch, section, academic year 1–4)
   ↓
-Session completed
+Status: PENDING_APPROVAL → Admin or Faculty approves / rejects (reason required)
+  ↓
+Approved student signs in again → receives full app JWT (scope: 'app')
+```
+
+### Attendance Flow (Phases 1–2 — Planned)
+
+```
+Faculty or Admin scans student roll-number barcode (UPPER(TRIM(roll)))
+  ↓
+No active session → Create WorkspaceSession (status: ACTIVE, entry_time = NOW())
+Active session exists → Close WorkspaceSession (status: COMPLETED, exit_time = NOW())
+  ↓
+Student stays passive during entry/exit; optionally adds category/description later
 ```
 
 ---
@@ -123,39 +121,9 @@ Session completed
 
 ---
 
-## Existing Codebase (Pre-Adaptation)
+## Current Stack
 
-The project is adapted from **Campus Passport**, a QR-code-based hostel meal attendance system.
-
-### Current Sub-projects
-
-| Project | Role | Tech Stack |
-|---------|------|------------|
-| `passport-pwa/` | Student QR display app | React + TypeScript + Vite |
-| `vjscanner-pwa/` | Faculty/warden scanner app | React + TypeScript + Vite |
-| `api-server/` | Backend API | Node.js + Express + SQLite |
-
-### What Stays (Reused)
-
-- Google OAuth + JWT authentication
-- QR/barcode scanning infrastructure (html5-qrcode)
-- PWA infrastructure (service workers, manifest, offline support)
-- SQLite database via better-sqlite3
-- IndexedDB for offline storage
-- Camera scanner component
-- Report views (adapted for analytics)
-- Student data loading from roster files
-
-### What Changes
-
-- Domain: hostel meal tracking → workspace session management
-- `scans` table → `workspace_sessions` table
-- `memberships`/`devices` → removed or repurposed
-- Meal categories → work categories
-- Meal time windows → workspace hours
-- QR generation (student app) → dashboard + notifications
-- Meal-based duplicate detection → session-based state machine
-- Reports filtered by meal → reports filtered by date/category/student
+Single monorepo with `frontend/` (React 18 + TypeScript + Vite PWA), `backend/` (Node.js + Express + TypeScript + PostgreSQL `pg`), and `shared/` (types & constants). Legacy SQLite/`passport-pwa`/`vjscanner-pwa` sub-projects and `.xlsx` student import / Nodemailer SMTP have been removed.
 
 ---
 

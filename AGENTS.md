@@ -6,12 +6,15 @@ This file documents conventions and instructions for AI agents working on the Hi
 
 This is the **Hive (workspace attendance) system** — NOT a hostel meal attendance system. The domain is workspace attendance for startup environments.
 
-**Status: ReadyVersion-1.4** — All development phases complete. System is production-ready and running. Google OAuth migration complete (phases 1–6 implemented: `/api/auth/google`, JWKS verification, `users.google_sub` migration, student auto-provisioning, faculty/admin binding, legacy auth removal). Phase 7 (regression testing) complete. UI polish pass complete — fixed misleading stats, removed non-functional controls, aligned with DESIGN.md flat/hairline doctrine, extracted inline styles, improved notification readability. Dev login configured with approved Gmail accounts for admin/faculty testing. New features should follow existing patterns and maintain backward compatibility.
+**Status: V1 Redesign — Phase 0 Complete (pushed to `main`)** — Phase 0 (student self-registration, validated roll derivation, restricted `scope: 'onboarding'` JWT, Admin/Faculty approval queue, `withTransaction`, `logAuditTx`) is implemented, tested, CodeRabbit-reviewed, and pushed (`eceeb1b`). Phases 1–5 are planned in `docs/V1_REDESIGN_PLAN.md` and awaiting acceptance to begin Phase 1.
 
 ## Source of Truth
 
-- `ARCHITECTURE.md` — Locked architecture, domain model, workflows
-- `PRINCIPLES.md` — Engineering principles, security, definition of done
+- `docs/V1_REDESIGN_PLAN.md` — Authoritative Hive V1 redesign plan (Phases 0–5)
+- `docs/STATE.md` — Live project state (evidence-based)
+- `ARCHITECTURE.md` — System architecture & domain model
+- `PRINCIPLES.md` — Engineering principles & security
+- `CHANGELOG.md` — Engineering history
 - `AGENTS.md` — This file: agent conventions
 
 ## Key Directives
@@ -76,14 +79,15 @@ UPDATE docs/STATE.md → UPDATE CHANGELOG.md → VERIFY CONSISTENCY → COMMIT
 - Seeded data (students, categories, users) is preserved and reused across test files.
 - Run `node scripts/create-test-db.js` from `backend/` to create the test database if missing.
 
-## Google OAuth Migration Notes
+## Google OAuth & Phase 0 Onboarding Notes
 
-- `AUTH_MIGRATION_GOOGLE_OAUTH.md` is the **single source of truth** for the auth migration (phases 1–6 implemented: `/api/auth/google`, JWKS verification, `users.google_sub` migration, student auto-provisioning, faculty/admin binding, legacy auth removal).
-- **Both login paths must work until Phase 6** — never remove email/password or OTP/activation flow before then.
-- `users.google_sub` is the permanent Google identity binding (unique, NULL for legacy users); it must NOT be written until Phase 5 (faculty/admin binding) and must be matched before email fallback.
+- `docs/V1_REDESIGN_PLAN.md` is the **single source of truth** for the V1 auth, onboarding, and attendance redesign.
+- Google OAuth is the **only** login method. Existing users (`google_sub`, then `LOWER(TRIM(email))`) are resolved **before** student roll-regex validation so Admin/Faculty are unaffected.
+- New students self-register with validated institutional email (`STUDENT_ROLL_REGEX`), complete their profile (`name`, `branch`, `section`, `academicYear`), and receive a **restricted onboarding JWT (`scope: 'onboarding'`, `1h` TTL)** until approved by **Admin or Faculty** (`PATCH /api/registrations/:userId/approve`).
+- Tokens without a recognized `scope` (`'app'` or `'onboarding'`) are rejected with `401 INVALID_TOKEN` (fail-closed).
+- `users.google_sub` is the permanent Google identity binding (unique, matched before email fallback).
 - All Google token verification is **server-side only** (JWKS RS256: `iss`, `aud`, `exp`, `iat`, `email_verified`, domain allowlist + `hd`). Never trust client-supplied profile data.
-- New test JWKS is served by a local HTTP server in `googleAuth.integration.test.ts`; set `GOOGLE_JWKS_URI` to it in tests.
-- `/api/auth/google` must stay behind the auth rate limiter.
+- `/api/auth/google` stays behind `authLimiter`.
 
 ## Production Hardening Notes
 
