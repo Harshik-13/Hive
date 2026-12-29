@@ -15,6 +15,7 @@ Last updated: 2026-12-29
 | Phase 4 (migration constraint advisory locks, `setupDb.ts` `beforeAll`, legacy integration tests aligned to V1, static secret/XSS scan) + CodeRabbit fixes | `TESTED` | Full backend suite: 14/15 files (191/192) + `googleAuth.integration.test.ts` 30/30 passed + `phase2` 6/6 passed; zero hardcoded secrets or dangerous DOM sinks (pushed) |
 | Phase 4 live desktop/mobile E2E | `NOT VERIFIED` | Not yet run — holding after push |
 | PWA blockers (`sw.js` TS syntax fix, network-first nav, cross-origin skip, PNG/maskable/iOS icons) | `TESTED` | `node --check frontend/public/sw.js` (`0`), `ICONS_OK`, `FE_BUILD=0`; live install/push `NOT VERIFIED` until HTTPS deploy |
+| Stitch Studio Logbook adoption (`global.css` tokens, `PendingApprovalPage`, `RegistrationsPage`, `sessionStatus`) | `TESTED` | `FE_BUILD=0`, `FE_TEST=0` — 3/3 files, 15/15 passed |
 | Backend build (`tsc`) | `TESTED` | Passed (`BE_BUILD=0`) |
 | Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`) |
 | Phase 5 (Render free Docker + external Postgres deployment) | `NOT VERIFIED` | Not started |

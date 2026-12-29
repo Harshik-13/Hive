@@ -49,27 +49,64 @@ export default function PendingApprovalPage() {
   const isApproved = data?.approved;
   const isRejected = data?.status === 'rejected';
 
+  const chipStyle = isApproved
+    ? { background: 'var(--green-tint)', color: 'var(--green)' }
+    : isRejected
+      ? { background: 'var(--red-tint)', color: 'var(--red)' }
+      : { background: 'var(--amber-tint)', color: 'var(--amber)' };
+
+  const chipLabel = isApproved ? 'Approved' : isRejected ? 'Rejected' : 'Pending approval';
+
   return (
     <div className="hive-login-screen">
-      <div className="hive-login-card" style={{ maxWidth: 420 }}>
-        <h2>{isApproved ? 'Account approved' : isRejected ? 'Registration rejected' : 'Pending approval'}</h2>
-        <p className="hive-login-tag" style={{ marginBottom: 20 }}>
+      <div className="hive-login-card" style={{ maxWidth: 420, textAlign: 'left', alignItems: 'stretch' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
+          <svg width="36" height="36" viewBox="0 0 100 100" aria-hidden="true">
+            <rect width="100" height="100" rx="20" fill="#2563EB" />
+            <polygon points="50,14 82,32 82,68 50,86 18,68 18,32" fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+            <text x="50" y="66" fontFamily="Arial,sans-serif" fontSize="42" fontWeight="bold" fill="#fff" textAnchor="middle">H</text>
+          </svg>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <span
+            style={{
+              ...chipStyle,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '3px 10px',
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: 600,
+            }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+            {chipLabel}
+          </span>
+        </div>
+
+        <h2 style={{ textAlign: 'center', marginBottom: 6 }}>
+          {isApproved ? 'Account approved' : isRejected ? 'Registration rejected' : 'Your registration is under review'}
+        </h2>
+        <p className="hive-login-tag" style={{ textAlign: 'center', marginBottom: 18 }}>
           {isApproved
             ? 'Your pilot access has been approved. Sign in again to enter Hive.'
             : isRejected
               ? data?.rejectionReason || 'Your registration was not approved. Contact your coordinator.'
-              : 'Your profile has been submitted. A faculty member or admin will review it shortly.'}
+              : 'An Admin or Faculty member will review your profile shortly. You will get full workspace access once approved.'}
         </p>
 
-        {error && <div className="hive-alert-error" style={{ width: '100%', marginBottom: 12 }}>{error}</div>}
+        {error && <div className="hive-alert-error" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
 
         {data?.profile && (
-          <div className="hive-card" style={{ width: '100%', textAlign: 'left', marginBottom: 16 }}>
+          <div className="hive-card" style={{ marginBottom: 16, padding: 14 }}>
             <div className="hive-kv-grid" style={{ marginTop: 0 }}>
               <div className="hive-kv"><div className="k">Name</div><div className="v">{data.profile.name}</div></div>
-              <div className="hive-kv"><div className="k">Roll</div><div className="v mono">{data.profile.roll || '-'}</div></div>
+              <div className="hive-kv"><div className="k">Roll number</div><div className="v mono">{data.profile.roll || '-'}</div></div>
+              <div className="hive-kv" style={{ gridColumn: '1 / -1' }}><div className="k">College email</div><div className="v" style={{ wordBreak: 'break-all' }}>{data.profile.email}</div></div>
               <div className="hive-kv"><div className="k">Branch</div><div className="v">{data.profile.branch || '-'}</div></div>
-              <div className="hive-kv"><div className="k">Section / Year</div><div className="v">{data.profile.section || '-'} / {data.profile.academicYear ? `Year ${data.profile.academicYear}` : '-'}</div></div>
+              <div className="hive-kv"><div className="k">Section / Year</div><div className="v">{data.profile.section || '-'} &middot; {data.profile.academicYear ? `Year ${data.profile.academicYear}` : '-'}</div></div>
             </div>
           </div>
         )}
@@ -85,7 +122,7 @@ export default function PendingApprovalPage() {
         )}
 
         <button type="button" className="hive-ghost-btn" onClick={() => { logout(); navigate('/login', { replace: true }); }}>
-          Log out
+          Sign out
         </button>
       </div>
     </div>

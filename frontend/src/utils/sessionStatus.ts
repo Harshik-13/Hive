@@ -9,11 +9,11 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
 };
 
 export const STATUS_COLORS: Record<SessionStatus, string> = {
-  created: '#b45309',
-  active: '#047857',
+  created: '#d97706',
+  active: '#059669',
   awaiting_summary: '#c2410c',
-  completed: '#4b5563',
-  archived: '#6b7280',
+  completed: '#6b7280',
+  archived: '#9ca3af',
 };
 
 export function statusChipStyle(status: string): { background: string; color: string } {

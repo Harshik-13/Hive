@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Stitch Studio Logbook Adoption (`/design-to-code`)
+- **Theme tokens** (`frontend/src/styles/global.css`, `frontend/src/utils/sessionStatus.ts`): aligned root CSS variables with Stitch `DESIGN.md` (*Studio Logbook* — Decision Blue `#2563EB`, Workbench Gray `#F9FAFB`/`#F3F4F6`, Logbook Ink `#111827`, Hairline Gray `#E5E7EB`, Live Green `#059669`, Pending Amber `#D97706`, Error Red `#DC2626`, flat `--shadow-card: none`, modest 6/8/12px radii). Matches PWA `#2563EB` theme color.
+- **Pending Approval screen** (`frontend/src/pages/PendingApprovalPage.tsx`): adopted flat Studio Logbook sheet with Hive mark, One-Tint status chip (`Pending approval` / `Approved` / `Rejected`), full submitted profile card (including college email), and `Check status` / `Sign out` actions.
+- **Approvals Queue screen** (`frontend/src/pages/RegistrationsPage.tsx`): added page header with status count, One-Tint status chips, `Active` tab naming, structured rejection-reason card with accessible label, and clean approve/reject/suspend/reinstate actions.
+- **Verification**: `FE_BUILD=0` (`tsc -b && vite build`), `FE_TEST=0` (3/3 files, 15/15 passed).
+
 ### PWA Blockers Fixed (Pre-Phase 5)
 - **Service worker SyntaxError & cache strategy** (`frontend/public/sw.js`):
   - Removed TypeScript type annotations (`NotificationOptions`, parameter type annotation) that caused `sw.js` to fail registration in browsers.
