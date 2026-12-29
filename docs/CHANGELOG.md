@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Complete Studio Logbook Redesign Pass (Stitch Parity)
+- **Exact Stitch tokens & shell** (`frontend/src/styles/global.css`, `frontend/src/components/common/Layout.tsx`):
+  - Matched Stitch `tailwind.config.js` tokens: `#f7f7f5` warm canvas, `#f2f2ef` sidebar rail (`248px` on desktop), `#f0f0ec` raised active nav state, `#171717` ink, `#1d4ed8` Decision Blue, `rgba(23,23,23,0.08)` hairlines, `Inter` + `JetBrains Mono`, flat buttons (`6px` radius).
+  - Replaced filled blue polygon logo with Stitch's minimalist double-hexagon line-art SVG.
+- **Auth & onboarding** (`Login.tsx`, `OnboardingPage.tsx`, `PendingApprovalPage.tsx`): flat full-height hairline sheet with double-hexagon mark, mono step/status labels (`Step 1 of 1`, `Onboarding`), and clean actions.
+- **Student screens** (`StudentDashboard.tsx`, `StudentStats.tsx`, `AttendanceHistory.tsx`): removed hardcoded purple/gold strokes and gradients; flat session ring (`#107937`), monochrome streak hex ring, and V1 status chips (`Active`, `Completed`, `Archived`, `Exit not recorded`).
+- **Faculty & Admin screens** (`FacultyDashboard.tsx`, `AdminDashboard.tsx`, `FacultyReportsPage.tsx`): flat hairline KPI cards with mono `tabular-nums`, crisp `Live Floor` / `Overview` headers with `Open scanner` / `Approvals` / `All sessions` actions, and replaced the last hardcoded `#1C1832` toast color.
+- **Verification**: `FE_BUILD=0` (`tsc -b && vite build`), `FE_TEST=0` (3/3 files, 15/15 passed). Zero legacy purple/gold hex codes left in `frontend/src`.
+
 ### Stitch Studio Logbook Adoption (`/design-to-code`)
 - **Theme tokens** (`frontend/src/styles/global.css`, `frontend/src/utils/sessionStatus.ts`): aligned root CSS variables with Stitch `DESIGN.md` (*Studio Logbook* — Decision Blue `#2563EB`, Workbench Gray `#F9FAFB`/`#F3F4F6`, Logbook Ink `#111827`, Hairline Gray `#E5E7EB`, Live Green `#059669`, Pending Amber `#D97706`, Error Red `#DC2626`, flat `--shadow-card: none`, modest 6/8/12px radii). Matches PWA `#2563EB` theme color.
 - **Pending Approval screen** (`frontend/src/pages/PendingApprovalPage.tsx`): adopted flat Studio Logbook sheet with Hive mark, One-Tint status chip (`Pending approval` / `Approved` / `Rejected`), full submitted profile card (including college email), and `Check status` / `Sign out` actions.

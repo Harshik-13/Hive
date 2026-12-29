@@ -34,8 +34,9 @@ const ADMIN_NAV = [
 
 function HiveLogo() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 17, height: 17 }} aria-hidden="true">
-      <path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z" />
+    <svg width="20" height="20" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <polygon points="14,2 24.39,8 24.39,20 14,26 3.61,20 3.61,8" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+      <polygon points="14,8.5 18.76,11.25 18.76,16.75 14,19.5 9.24,16.75 9.24,11.25" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
     </svg>
   );
 }

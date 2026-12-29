@@ -54,88 +54,96 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div style={{ paddingBottom: 8 }}>
-      <div className="hive-greeting">
-        <span className="hello">{greeting}</span>
-        <h2>
-          {user?.name || 'Admin'}
-          <span className="hive-badge" style={{ marginLeft: 8, verticalAlign: 'middle', background: 'var(--primary-tint)', color: 'var(--primary)' }}>Admin</span>
-        </h2>
-      </div>
-
-      <div className="hive-date-nav-card" style={{ marginTop: 14, justifyContent: 'center' }}>
-        <div className="date-label">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16, color: 'var(--ink-faint)' }} aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
-          Today &mdash; {formatDate(new Date())}
-        </div>
-      </div>
-
-      <div className="hive-stat-grid">
-        <div className="hive-stat-tile">
-          <div className="hive-stat-icon hive-ic-primary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 12 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-faint)' }}>
+            {greeting}, {user?.name || 'Admin'} &middot; {formatDate(new Date())}
           </div>
-          <div className="hive-stat-label">Students Inside</div>
-          <div className="hive-stat-value">{liveCount}</div>
+          <h1 style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '2px 0 0' }}>
+            Overview
+          </h1>
         </div>
-        <div className="hive-stat-tile">
-          <div className="hive-stat-icon hive-ic-amber">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
-          </div>
-          <div className="hive-stat-label">Active Sessions</div>
-          <div className="hive-stat-value">{stats?.activeSessions ?? 0}</div>
-        </div>
-        <div className="hive-stat-tile">
-          <div className="hive-stat-icon hive-ic-teal">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-          </div>
-          <div className="hive-stat-label">Total Users</div>
-          <div className="hive-stat-value">{(stats?.totalStudents ?? 0) + (stats?.activeFaculty ?? 0)}</div>
-        </div>
-        <div className="hive-stat-tile">
-          <div className="hive-stat-icon hive-ic-green">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
-          </div>
-          <div className="hive-stat-label">Today&apos;s Entries</div>
-          <div className="hive-stat-value">{todaySessions.length}</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            className="hive-ghost-btn"
+            style={{ width: 'auto', marginTop: 0, padding: '8px 14px' }}
+            onClick={() => navigate('/registrations')}
+          >
+            Approvals
+          </button>
+          <button
+            type="button"
+            className="hive-primary-btn"
+            style={{ width: 'auto', marginTop: 0, padding: '8px 14px' }}
+            onClick={() => navigate('/scanner')}
+          >
+            Open scanner
+          </button>
         </div>
       </div>
 
-      <div style={{ marginTop: 20 }}>
-        <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Today&apos;s Activity</div>
-        <div style={{ fontSize: 12, color: 'var(--ink-faint)', marginBottom: 10 }}>Recent sessions across workspace</div>
+      <div className="hive-stat-grid" style={{ marginTop: 0 }}>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Students inside</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 500, color: 'var(--ink)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{liveCount}</div>
+        </div>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Active sessions</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 500, color: 'var(--ink)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{stats?.activeSessions ?? 0}</div>
+        </div>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Total users</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 500, color: 'var(--ink)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{(stats?.totalStudents ?? 0) + (stats?.activeFaculty ?? 0)}</div>
+        </div>
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 16 }}>
+          <div style={{ fontSize: 12.5, color: 'var(--ink-soft)' }}>Today&apos;s entries</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 500, color: 'var(--ink)', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{todaySessions.length}</div>
+        </div>
+      </div>
 
-        {todaySessions.length === 0 ? (
-          <div className="hive-empty" role="status">No sessions today</div>
-        ) : (
-          todaySessions.map((s, i) => (
-            <div
-              key={s.id}
-              className="hive-list-row"
-              tabIndex={0}
-              role="button"
-              aria-label={`${s.studentName} - ${s.categoryName || 'Session'}`}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/sessions/${s.id}`); } }}
-              onClick={() => navigate(`/sessions/${s.id}`)}
-            >
-              <div className={`hive-avatar-initial ${avatarVariant(i)}`}>
-                {s.studentName?.charAt(0)?.toUpperCase() || '?'}
-              </div>
-              <div className="hive-list-info">
-                <div className="name">{s.studentName}</div>
-                <div className="sub">{s.studentRoll}</div>
-              </div>
-              <div className="hive-list-status">
-                <div className="status" style={{ color: s.status === 'active' ? 'var(--green)' : s.status === 'completed' ? 'var(--ink-soft)' : 'var(--amber)' }}>
-                  {s.categoryName || 'Session'}
-                </div>
-                <div className="time">
-                  {s.entryTime ? new Date(s.entryTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}
-                </div>
-              </div>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <span style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)' }}>Today&apos;s activity</span>
+          <button type="button" className="hive-link-btn" onClick={() => navigate('/sessions')}>All sessions</button>
+        </div>
+
+        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: '4px 16px' }}>
+          {todaySessions.length === 0 ? (
+            <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-faint)', fontSize: 14 }} role="status">
+              No sessions today
             </div>
-          ))
-        )}
+          ) : (
+            todaySessions.map((s, i) => (
+              <div
+                key={s.id}
+                className="hive-list-row"
+                tabIndex={0}
+                role="button"
+                aria-label={`${s.studentName} - ${s.categoryName || 'Session'}`}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/sessions/${s.id}`); } }}
+                onClick={() => navigate(`/sessions/${s.id}`)}
+              >
+                <div className={`hive-avatar-initial ${avatarVariant(i)}`} style={{ width: 32, height: 32, fontSize: 13 }}>
+                  {s.studentName?.charAt(0)?.toUpperCase() || '?'}
+                </div>
+                <div className="hive-list-info">
+                  <div className="name" style={{ fontWeight: 500 }}>{s.studentName}</div>
+                  <div className="sub" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{s.studentRoll}</div>
+                </div>
+                <div className="hive-list-status">
+                  <div className="status" style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: s.status === 'active' ? 'var(--green)' : 'var(--ink-soft)' }}>
+                    {s.status === 'active' ? 'Active' : s.status === 'archived' ? 'Archived' : 'Completed'}
+                  </div>
+                  <div className="time" style={{ fontFamily: 'var(--font-mono)' }}>
+                    {s.entryTime ? new Date(s.entryTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

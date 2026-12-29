@@ -17,8 +17,9 @@ function formatTimeRange(entry: string, exit?: string | null) {
 
 const FILTERS = [
   { label: 'All', value: 'all' },
-  { label: 'Present', value: 'present' },
-  { label: 'Absent', value: 'absent' },
+  { label: 'Active', value: 'active' },
+  { label: 'Completed', value: 'completed' },
+  { label: 'Archived', value: 'archived' },
 ] as const;
 
 export default function AttendanceHistory() {
@@ -47,9 +48,7 @@ export default function AttendanceHistory() {
 
   const filtered = sessions.filter((s) => {
     if (filter === 'all') return true;
-    if (filter === 'present') return s.status === 'completed' || s.status === 'active';
-    if (filter === 'absent') return s.status === 'archived' || s.status === 'created';
-    return true;
+    return s.status === filter;
   });
 
   return (
@@ -83,18 +82,26 @@ export default function AttendanceHistory() {
             {filtered.length === 0 ? (
               <div style={{ padding: 20, textAlign: 'center', color: 'var(--ink-faint)', fontSize: 14 }}>No sessions found</div>
             ) : (
-              filtered.map((s) => (
-                <div key={s.id} className="hive-att-row" style={{ cursor: 'pointer' }} onClick={() => navigate(`/sessions/${s.id}`)}>
-                  <span className="hive-att-date">{formatDate(s.entryTime)}</span>
-                  <div style={{ flex: 1 }}>
-                    <span className="hive-att-cat">{s.categoryName || 'Session'}</span>
-                    <span className="hive-att-time">{formatTimeRange(s.entryTime, s.exitTime)}</span>
+              filtered.map((s) => {
+                const isAutoClosed = s.status === 'completed' && !s.exitTime;
+                const chipBg = s.status === 'active' ? 'var(--green-tint)' : 'var(--surface-alt)';
+                const chipColor = s.status === 'active' ? 'var(--green)' : s.status === 'archived' ? 'var(--ink-faint)' : 'var(--ink-soft)';
+                const chipLabel = s.status === 'active' ? 'Active' : s.status === 'archived' ? 'Archived' : 'Completed';
+                return (
+                  <div key={s.id} className="hive-att-row" style={{ cursor: 'pointer' }} onClick={() => navigate(`/sessions/${s.id}`)}>
+                    <span className="hive-att-date" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{formatDate(s.entryTime)}</span>
+                    <div style={{ flex: 1 }}>
+                      <span className="hive-att-cat">{s.categoryName || 'Work session'}</span>
+                      <span className="hive-att-time" style={{ fontFamily: 'var(--font-mono)' }}>
+                        {isAutoClosed ? 'Exit not recorded' : formatTimeRange(s.entryTime, s.exitTime)}
+                      </span>
+                    </div>
+                    <span style={{ background: chipBg, color: chipColor, padding: '2px 8px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 11.5 }}>
+                      {chipLabel}
+                    </span>
                   </div>
-                  <span className={`hive-status-pill ${s.status === 'active' ? 'hive-status-active' : s.status === 'completed' ? 'hive-status-active' : 'hive-status-ended'}`}>
-                    {s.status === 'completed' ? 'Present' : s.status === 'active' ? 'Active' : 'Absent'}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

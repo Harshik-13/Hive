@@ -12,7 +12,7 @@ function showToast(msg: string) {
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'hive-toast';
-    toast.style.cssText = 'position:fixed;left:20px;right:20px;bottom:24px;background:#1C1832;color:#fff;padding:13px 16px;border-radius:11px;font-size:13.5px;font-weight:600;text-align:center;box-shadow:0 14px 30px -10px rgba(0,0,0,.35);transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.3,1),opacity .28s ease;z-index:40;font-family:var(--font-body)';
+    toast.style.cssText = 'position:fixed;left:20px;right:20px;bottom:24px;background:#171717;color:#fff;padding:12px 16px;border-radius:8px;font-size:13.5px;font-weight:500;text-align:center;transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .24s ease,opacity .24s ease;z-index:40;font-family:var(--font-body)';
     document.body.appendChild(toast);
   }
   toast.textContent = msg;

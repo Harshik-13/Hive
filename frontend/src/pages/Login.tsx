@@ -82,58 +82,98 @@ export default function Login() {
   }, []);
 
   return (
-    <div className="hive-login-screen">
-      <div className="hive-login-card">
-        <div className="hive-login-hex">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z" />
-          </svg>
+    <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--bg)' }}>
+      <section
+        style={{
+          width: '100%',
+          maxWidth: 420,
+          background: 'var(--surface)',
+          border: '1px solid var(--line)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 32,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 24,
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ width: 36, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink)' }} aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="14,2 24.39,8 24.39,20 14,26 3.61,20 3.61,8" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+              <polygon points="14,8.5 18.76,11.25 18.76,16.75 14,19.5 9.24,16.75 9.24,11.25" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <h1 style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15, color: 'var(--ink)', margin: 0 }}>
+              Hive
+            </h1>
+            <p style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--ink-soft)', margin: 0 }}>
+              Workspace attendance and session logbook for VNR VJIET
+            </p>
+          </div>
         </div>
-        <h2>Welcome to Hive</h2>
-        <p className="hive-login-tag">Workspace session and attendance tracking for VNR VJIET.</p>
 
-        {env.googleClientId ? (
-          <div ref={googleButtonRef} className="hive-login-gsi" />
-        ) : (
-          <p style={{ color: 'var(--ink-soft)', fontSize: '14px' }}>
-            Google Sign-In is not configured.
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {env.googleClientId ? (
+            <div ref={googleButtonRef} style={{ width: '100%', minHeight: 44, display: 'flex', justifyContent: 'center' }} />
+          ) : (
+            <p style={{ color: 'var(--ink-soft)', fontSize: 14, margin: 0 }}>
+              Google Sign-In is not configured.
+            </p>
+          )}
+
+          <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--ink-faint)', margin: 0 }}>
+            Restricted to approved <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>@vnrvjiet.in</span> and select <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--ink-soft)' }}>@gmail.com</span> accounts.
           </p>
-        )}
 
-        <div className="hive-domain-note">
-          Sign-in is restricted to approved <strong>@vnrvjiet.in</strong> and select <strong>@gmail.com</strong> accounts.
+          {error && (
+            <div className="hive-alert-error" role="alert" style={{ fontSize: 13 }}>
+              {error}
+            </div>
+          )}
         </div>
 
-        <div className={`hive-login-error${error ? ' show' : ''}`}>
-          {error}
+        <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, fontSize: 12, color: 'var(--ink-faint)', lineHeight: 1.5 }}>
+          By continuing, you agree to the{' '}
+          <button
+            type="button"
+            onClick={() => navigate('/terms')}
+            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ink-soft)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+          >
+            Terms of Service
+          </button>{' '}
+          and{' '}
+          <button
+            type="button"
+            onClick={() => navigate('/privacy')}
+            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ink-soft)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}
+          >
+            Privacy Policy
+          </button>.
         </div>
-
-        <div className="hive-login-legal">
-          By continuing, you agree to Hive's <button type="button" onClick={() => navigate('/terms')}>Terms of Service</button> and <button type="button" onClick={() => navigate('/privacy')}>Privacy Policy</button>.
-        </div>
-      </div>
+      </section>
 
       {loading && (
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(255,255,255,.92)',
+          background: 'rgba(247,247,245,.92)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 14,
+          gap: 12,
           zIndex: 70,
         }}>
           <div style={{
-            width: 32,
-            height: 32,
-            border: '3px solid var(--primary-tint)',
-            borderTopColor: 'var(--primary)',
+            width: 28,
+            height: 28,
+            border: '2px solid var(--line-strong)',
+            borderTopColor: 'var(--ink)',
             borderRadius: '50%',
             animation: 'spin .8s linear infinite',
           }} />
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-soft)' }}>Signing in...</span>
+          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink-soft)' }}>Signing in...</span>
         </div>
       )}
     </div>

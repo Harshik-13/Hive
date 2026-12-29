@@ -28,12 +28,12 @@ function SessionRing({ seconds }: { seconds: number }) {
   return (
     <div className="hive-ring-wrap">
       <svg viewBox="0 0 64 64" width="64" height="64">
-        <circle cx="32" cy="32" r="27" fill="none" stroke="#E1D9FA" strokeWidth="6" />
-        <circle cx="32" cy="32" r="27" fill="none" stroke="#5B3FE0" strokeWidth="6" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} />
+        <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(23,23,23,0.08)" strokeWidth="4" />
+        <circle cx="32" cy="32" r="27" fill="none" stroke="#107937" strokeWidth="4" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={offset} />
       </svg>
       <div className="hive-ring-time">
-        <span className="t">{timeStr}</span>
-        <span className="l">Duration</span>
+        <span className="t" style={{ fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>{timeStr}</span>
+        <span className="l">Elapsed</span>
       </div>
     </div>
   );
@@ -87,48 +87,84 @@ export default function StudentDashboard() {
   }
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div className="hive-greeting">
-        <div className="hello">{getGreeting()}</div>
-        <h2>{user?.name?.split(' ')[0] || 'Student'}</h2>
+        <div className="hello" style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink-faint)' }}>{getGreeting()}</div>
+        <h2 style={{ fontSize: 28, fontWeight: 500, letterSpacing: '-0.02em', color: 'var(--ink)', margin: '2px 0 0' }}>
+          {user?.name?.split(' ')[0] || 'Student'}
+        </h2>
       </div>
 
-      <div className="hive-section-title" style={{ marginTop: 20 }}>Today's session</div>
-      {activeSession ? (
-        <div className="hive-active-card">
-          <div className="hive-active-top">
-            <div>
-              <div className="hive-active-label">Status</div>
-              <div className="hive-active-cat-name">Checked in</div>
-            </div>
-            <span className="hive-badge hive-badge-active">Active</span>
-          </div>
-          <div className="hive-active-bottom">
-            <div>
-              <div className="hive-active-label">Entry time</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 600, fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
-                {formatTime(activeSession.entryTime)}
+      <div>
+        <div className="hive-section-title" style={{ marginTop: 0 }}>Today's session</div>
+        {activeSession ? (
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', padding: 20 }}>
+            <div className="hive-active-top">
+              <div>
+                <div className="hive-active-label">Status</div>
+                <div style={{ fontSize: 18, fontWeight: 500, color: 'var(--ink)', marginTop: 2 }}>Checked in</div>
               </div>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'var(--green-tint)', color: 'var(--green)', padding: '3px 8px', borderRadius: 6, fontFamily: 'var(--font-mono)', fontSize: 12 }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+                Active
+              </span>
             </div>
-            <SessionRing seconds={activeDuration} />
+            <div className="hive-active-bottom" style={{ marginTop: 14 }}>
+              <div>
+                <div className="hive-active-label">Entry time</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 500, fontSize: 15, fontVariantNumeric: 'tabular-nums', color: 'var(--ink)' }}>
+                  {formatTime(activeSession.entryTime)}
+                </div>
+              </div>
+              <SessionRing seconds={activeDuration} />
+            </div>
+            <button
+              type="button"
+              className="hive-ghost-btn"
+              style={{ marginTop: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              onClick={() => navigate(`/sessions/${activeSession.id}`)}
+            >
+              View session details
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 15, height: 15 }}><polyline points="9 6 15 12 9 18" /></svg>
+            </button>
           </div>
-          <button className="hive-view-details" onClick={() => navigate(`/sessions/${activeSession.id}`)}>
-            View details
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-          </button>
-        </div>
-      ) : (
-        <div className="hive-active-card" style={{ textAlign: 'center', padding: '24px 18px' }}>
-          <div style={{ fontWeight: 600, fontSize: 15, color: 'var(--ink-soft)' }}>No active session</div>
-          <p style={{ fontSize: 13, color: 'var(--ink-faint)', margin: '6px 0 0' }}>
-            Faculty will scan your ID card at entry and exit.
-          </p>
-          <button className="hive-view-details" style={{ justifyContent: 'center', marginTop: 12 }} onClick={() => navigate('/stats/history')}>
-            View attendance history
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 6 15 12 9 18" /></svg>
-          </button>
-        </div>
-      )}
+        ) : (
+          <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-lg)', padding: '28px 20px', textAlign: 'center' }}>
+            <div style={{ fontWeight: 500, fontSize: 15, color: 'var(--ink)' }}>No active session</div>
+            <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', margin: '6px 0 0' }}>
+              Faculty will scan your ID card at entry and exit.
+            </p>
+            <button
+              type="button"
+              className="hive-ghost-btn"
+              style={{ marginTop: 16, display: 'inline-flex', width: 'auto', padding: '8px 14px', alignItems: 'center', gap: 6 }}
+              onClick={() => navigate('/stats/history')}
+            >
+              View attendance history
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}><polyline points="9 6 15 12 9 18" /></svg>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <button
+          type="button"
+          onClick={() => navigate('/stats')}
+          style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 14, textAlign: 'left', cursor: 'pointer' }}
+        >
+          <div style={{ fontSize: 12, color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)' }}>Overview</div>
+          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginTop: 2 }}>My stats</div>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/stats/history')}
+          style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', padding: 14, textAlign: 'left', cursor: 'pointer' }}
+        >
+          <div style={{ fontSize: 12, color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)' }}>Logbook</div>
+          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginTop: 2 }}>History</div>
+        </button>
+      </div>
     </div>
   );
 }
