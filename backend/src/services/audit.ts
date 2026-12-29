@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { getDb } from '../db';
 
 export interface AuditEntry {
@@ -10,23 +11,30 @@ export interface AuditEntry {
   ipAddress?: string | null;
 }
 
+const AUDIT_INSERT_SQL = `INSERT INTO activity_logs (actor_type, actor_id, action, entity_type, entity_id, details, ip_address)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`;
+
+function auditParams(entry: AuditEntry) {
+  return [
+    entry.actorType,
+    entry.actorId ?? null,
+    entry.action,
+    entry.entityType,
+    entry.entityId ?? null,
+    entry.details ? JSON.stringify(entry.details) : null,
+    entry.ipAddress ?? null,
+  ];
+}
+
+export async function logAuditTx(client: PoolClient, entry: AuditEntry): Promise<void> {
+  await client.query(AUDIT_INSERT_SQL, auditParams(entry));
+}
+
 export async function logAudit(entry: AuditEntry): Promise<void> {
   try {
     const db = getDb();
-    await db.query(
-      `INSERT INTO activity_logs (actor_type, actor_id, action, entity_type, entity_id, details, ip_address)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        entry.actorType,
-        entry.actorId ?? null,
-        entry.action,
-        entry.entityType,
-        entry.entityId ?? null,
-        entry.details ? JSON.stringify(entry.details) : null,
-        entry.ipAddress ?? null,
-      ]
-    );
+    await db.query(AUDIT_INSERT_SQL, auditParams(entry));
   } catch {
-    // Audit failures must never crash the request
+    // Best-effort for non-transactional rejection/failure events only
   }
 }

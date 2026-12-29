@@ -5,7 +5,7 @@ import { Loading } from './Loading';
 import type { RoleName } from '@workspace/shared';
 
 export function ProtectedRoute() {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { isAuthenticated, isInitializing, tokenScope, registrationStatus } = useAuth();
 
   if (isInitializing) {
     return <Loading fullPage />;
@@ -13,14 +13,17 @@ export function ProtectedRoute() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (tokenScope === 'onboarding') {
+    return <Navigate to={registrationStatus === 'profile_incomplete' ? '/onboarding' : '/pending-approval'} replace />;
   }
 
   return <Outlet />;
 }
 
 export function RoleRoute({ roles, children }: { roles: RoleName[]; children: ReactNode }) {
-  const { user } = useAuth();
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing, tokenScope, registrationStatus } = useAuth();
 
   if (isInitializing) {
     return <Loading fullPage />;
@@ -28,6 +31,10 @@ export function RoleRoute({ roles, children }: { roles: RoleName[]; children: Re
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (tokenScope === 'onboarding') {
+    return <Navigate to={registrationStatus === 'profile_incomplete' ? '/onboarding' : '/pending-approval'} replace />;
   }
 
   if (!user || !roles.includes(user.role)) {

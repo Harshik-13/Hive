@@ -19,6 +19,8 @@ const Forbidden = lazy(() => import('./pages/Forbidden'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const PendingApprovalPage = lazy(() => import('./pages/PendingApprovalPage'));
+const RegistrationsPage = lazy(() => import('./pages/RegistrationsPage'));
 const StudentStats = lazy(() => import('./pages/StudentStats'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = lazy(() => import('./pages/TermsOfService'));
@@ -57,6 +59,7 @@ function App() {
               <Route path="/forbidden" element={<Forbidden />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/pending-approval" element={<PendingApprovalPage />} />
                 <Route element={<Layout />}>
                   <Route path="/" element={<Dashboard />} />
                   <Route path="/dashboard" element={<Navigate to="/" replace />} />
@@ -75,6 +78,7 @@ function App() {
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/settings" element={<RoleRoute roles={['admin', 'student']}><SettingsRoute /></RoleRoute>} />
                   <Route path="/reports" element={<RoleRoute roles={['admin']}><AdminReportsPage /></RoleRoute>} />
+                  <Route path="/registrations" element={<RoleRoute roles={['admin', 'faculty']}><RegistrationsPage /></RoleRoute>} />
                   <Route path="/faculty-students" element={<RoleRoute roles={['faculty', 'admin']}><FacultyStudentsPage /></RoleRoute>} />
                   <Route path="/faculty-reports" element={<RoleRoute roles={['faculty', 'admin']}><FacultyReportsPage /></RoleRoute>} />
                   <Route path="/faculty-student/:id" element={<RoleRoute roles={['faculty', 'admin']}><FacultyStudentDetailPage /></RoleRoute>} />

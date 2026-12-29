@@ -4,23 +4,16 @@ Last updated: 2026-12-29
 
 ## Current Status
 
-Stabilized working prototype in progress (still branded **Hive** pending rename decision).
+**Phase 0 (Student Identity, Self-Registration, Restricted Onboarding Token & Approval) implemented and tested.** Stopped awaiting Phase 0 acceptance before proceeding to Phase 1.
 
 | Area | Status | Evidence |
 |------|--------|----------|
+| Phase 0 backend (`withTransaction`, `logAuditTx`, schema, OAuth, `/api/registrations`) | `TESTED` | `backend/tests/phase0.onboarding.integration.test.ts` — 4/4 passed on PostgreSQL `workspace_test` |
 | Backend build (`tsc`) | `TESTED` | Passed (`BE_BUILD=0`) |
-| Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`) |
+| Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`, 2.51s) |
 | Frontend unit tests (`vitest run`) | `TESTED` | 3/3 files, 15/15 passed |
-| Local PostgreSQL DB | `RUNTIME_VERIFIED` | 2,198 students, 8 users (3 `google_sub`), 1 onboarded student, 1 session |
-| Login page card & framing | `RUNTIME_VERIFIED` | Inspected via Obscura CLI screenshot |
-| Student list pagination & search | `IMPLEMENTED` | Server-side `50/page`, shows all 2,198 rows |
-| Student detail lookup (`studentsApi.get`) | `IMPLEMENTED` | Wired to `GET /api/students/:id` with ID validation |
-| Backend RBAC & IDOR fixes | `IMPLEMENTED` | Role guards on student list/lookup/search & `/sessions/live`; email-join ownership on `/sessions/:id` |
-| Responsive desktop sidebar (`>= 900px`) | `IMPLEMENTED` | CSS Grid 240px sidebar + mobile bottom nav `< 900px` |
-| `/unslop` UI polish pass | `IMPLEMENTED` | Flat solid surfaces, hairline borders, sentence-case labels, no pulse/transition-all |
-| Signed-in E2E (Student/Faculty/Admin) | `NOT VERIFIED` | Needs live manual verification after server restart |
-| Backend integration tests (`workspace_test`) | `NOT VERIFIED` | Not executed in this session |
-| Production deployment (Render Docker) | `NOT VERIFIED` | `Dockerfile` / `render.yaml` not yet created |
+| Local PostgreSQL DB conflicts check | `RUNTIME_VERIFIED` | 0 duplicate rolls, 0 duplicate emails, 0 duplicate user emails, 1 demo mismatch (`DEMO001`/`student@workspace.com`) |
+| Phase 1–5 (attendance engine, `scan_idempotency_keys`, enrichment, Render deploy) | `NOT VERIFIED` | Not started — awaiting Phase 0 acceptance |
 
 ## Next Steps
 

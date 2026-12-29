@@ -1,10 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requireOnboardingOrAppAuth } from '../middleware/auth';
 import { getCurrentUser, logLogout } from '../services/auth';
-import { loginWithGoogleToken, completeOnboarding } from '../services/googleAuth';
+import { loginWithGoogleToken, completeOnboarding, getOnboardingStatus } from '../services/googleAuth';
 import { authLimiter } from '../middleware/rateLimiter';
 import { validateBody } from '../utils/validation';
-import { getDb } from '../db';
 
 const router = Router();
 
@@ -31,50 +30,41 @@ router.get('/auth/me',
   }
 );
 
-router.post('/auth/logout', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.post('/auth/logout', requireOnboardingOrAppAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     await logLogout(req.user!.userId, req.user!.role, req.ip as string);
     res.json({ message: 'Logged out successfully' });
   } catch (err) { next(err); }
 });
 
-router.get('/auth/onboarding/status', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+router.get('/auth/onboarding/status', requireOnboardingOrAppAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const db = getDb();
-    const userResult = await db.query('SELECT role_id FROM users WHERE id = $1', [req.user!.userId]);
-    if (userResult.rows.length === 0) { res.status(404).json({ error: 'User not found' }); return; }
-
-    const user = userResult.rows[0] as { role_id: string };
-    if (user.role_id !== 'student') { res.json({ needsOnboarding: false }); return; }
-
-    const stuResult = await db.query(
-      'SELECT s.branch FROM students s JOIN users u ON s.email = u.email WHERE u.id = $1',
-      [req.user!.userId]
-    );
-    if (stuResult.rows.length === 0) { res.json({ needsOnboarding: false }); return; }
-
-    const student = stuResult.rows[0] as { branch: string | null };
-    res.json({ needsOnboarding: !student.branch });
+    const status = await getOnboardingStatus(req.user!.userId);
+    res.json(status);
   } catch (err) { next(err); }
 });
 
 router.post('/auth/onboarding',
-  requireAuth,
+  requireOnboardingOrAppAuth,
   validateBody([
-    { field: 'branch', type: 'string', required: true, min: 1 },
-    { field: 'section', type: 'string', required: true, min: 1 },
-    { field: 'hostel', type: 'string', required: false },
+    { field: 'name', type: 'string', required: false, min: 1, max: 120 },
+    { field: 'branch', type: 'string', required: true, min: 1, max: 50 },
+    { field: 'section', type: 'string', required: true, min: 1, max: 10 },
+    { field: 'academicYear', type: 'number', required: true },
   ]),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await completeOnboarding(
+      const result = await completeOnboarding(
         req.user!.userId,
-        req.body.branch,
-        req.body.section,
-        req.body.hostel,
+        {
+          name: req.body.name,
+          branch: req.body.branch,
+          section: req.body.section,
+          academicYear: req.body.academicYear,
+        },
         req.ip as string
       );
-      res.json({ message: 'Onboarding completed successfully' });
+      res.json({ message: 'Onboarding submitted successfully', status: result.status });
     } catch (err) { next(err); }
   }
 );

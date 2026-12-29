@@ -156,6 +156,28 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
   try { await db.query(`ALTER TABLE users ADD COLUMN google_sub TEXT`); } catch { /* column already exists */ }
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)`);
 
+  // 17. Phase 0: Student self-registration & approval lifecycle columns
+  await db.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_status_check`);
+  await db.query(`
+    ALTER TABLE users ADD CONSTRAINT users_status_check
+    CHECK (status IN ('profile_incomplete', 'pending_approval', 'invited', 'active', 'rejected', 'suspended', 'deactivated'))
+  `);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS approved_by INTEGER REFERENCES users(id)`);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP WITH TIME ZONE`);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS rejected_by INTEGER REFERENCES users(id)`);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS rejected_at TIMESTAMP WITH TIME ZONE`);
+  await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS rejection_reason TEXT`);
+
+  await db.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS academic_year SMALLINT`);
+  await db.query(`ALTER TABLE students DROP CONSTRAINT IF EXISTS students_academic_year_check`);
+  await db.query(`ALTER TABLE students ADD CONSTRAINT students_academic_year_check CHECK (academic_year IS NULL OR (academic_year BETWEEN 1 AND 4))`);
+  await db.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS profile_completed_at TIMESTAMP WITH TIME ZONE`);
+
+  // Normalized uniqueness guards (fail loudly on pre-existing duplicates)
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(TRIM(email)))`);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_students_roll_upper ON students (UPPER(TRIM(roll)))`);
+  await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_students_email_lower ON students (LOWER(TRIM(email))) WHERE email IS NOT NULL`);
+
   logger.info('Migration completed successfully');
   if (!options?.skipClose) {
     await closeDb();

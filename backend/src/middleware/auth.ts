@@ -8,11 +8,13 @@ import { getDb } from '../db';
 export interface AuthPayload {
   userId: number;
   role: string;
+  scope: 'app' | 'onboarding';
 }
 
 interface TokenPayload {
   sub: number;
   type: string;
+  scope?: 'app' | 'onboarding';
 }
 
 declare global {
@@ -23,21 +25,44 @@ declare global {
   }
 }
 
-export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+function verifyBearer(req: Request): AuthPayload {
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
-    next(new UnauthorizedError('MISSING_TOKEN', 'Authentication token is required'));
-    return;
+    throw new UnauthorizedError('MISSING_TOKEN', 'Authentication token is required');
   }
-
   const token = header.slice(7);
   try {
     const payload = jwt.verify(token, config.jwt.secret) as unknown as TokenPayload;
-    req.user = { userId: payload.sub, role: payload.type };
-
-    next();
+    return {
+      userId: payload.sub,
+      role: payload.type,
+      scope: payload.scope === 'onboarding' ? 'onboarding' : 'app',
+    };
   } catch {
-    next(new UnauthorizedError('INVALID_TOKEN', 'The provided token is invalid or expired'));
+    throw new UnauthorizedError('INVALID_TOKEN', 'The provided token is invalid or expired');
+  }
+}
+
+export async function requireAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const auth = verifyBearer(req);
+    if (auth.scope === 'onboarding') {
+      next(new ForbiddenError('Complete onboarding and await approval to access this resource'));
+      return;
+    }
+    req.user = auth;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function requireOnboardingOrAppAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    req.user = verifyBearer(req);
+    next();
+  } catch (err) {
+    next(err);
   }
 }
 
@@ -95,7 +120,7 @@ export async function requireOwnStudentResource(req: Request, _res: Response, ne
   try {
     const db = getDb();
     const result = await db.query(
-      'SELECT s.id FROM students s JOIN users u ON s.email = u.email WHERE u.id = $1',
+      'SELECT s.id FROM students s JOIN users u ON LOWER(TRIM(s.email)) = LOWER(TRIM(u.email)) WHERE u.id = $1',
       [req.user.userId]
     );
 

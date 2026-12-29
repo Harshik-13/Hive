@@ -33,6 +33,7 @@ export const config = {
   },
   students: {
     emailDomain: process.env.STUDENT_EMAIL_DOMAIN ?? '@vnrvjiet.in',
+    rollRegex: process.env.STUDENT_ROLL_REGEX ?? '^\\d{2}07\\d[A-Za-z]\\d{2}[A-Za-z0-9]{2}$',
   },
   log: {
     level: process.env.LOG_LEVEL ?? 'info',

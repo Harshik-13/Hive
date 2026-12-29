@@ -7,16 +7,20 @@ import type { GoogleCredentialResponse } from '../types/google-accounts';
 export default function Login() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const signingInRef = useRef(false);
-  const { loginWithGoogle, isAuthenticated } = useAuth();
+  const { loginWithGoogle, isAuthenticated, tokenScope, registrationStatus } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated && !signingInRef.current) {
-      navigate('/', { replace: true });
+      if (tokenScope === 'onboarding') {
+        navigate(registrationStatus === 'profile_incomplete' ? '/onboarding' : '/pending-approval', { replace: true });
+      } else {
+        navigate('/', { replace: true });
+      }
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, tokenScope, registrationStatus, navigate]);
 
   const handleGoogleCredential = async (response: GoogleCredentialResponse) => {
     signingInRef.current = true;
@@ -24,14 +28,15 @@ export default function Login() {
     setError('');
     try {
       const result = await loginWithGoogle(response.credential);
-      if (result.needsOnboarding) {
-        navigate('/onboarding', { replace: true });
+      if (result.tokenScope === 'onboarding') {
+        navigate(result.needsOnboarding || result.registrationStatus === 'profile_incomplete' ? '/onboarding' : '/pending-approval', { replace: true });
       } else {
         navigate('/', { replace: true });
       }
-    } catch {
+    } catch (err: unknown) {
       signingInRef.current = false;
-      setError('Sign-in failed. Please try again.');
+      const apiErr = err as { message?: string };
+      setError(apiErr?.message || 'Sign-in failed. Please try again.');
     } finally {
       setLoading(false);
     }

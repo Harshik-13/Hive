@@ -14,17 +14,19 @@ const STUDENT_NAV = [
 const FACULTY_NAV = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Students', path: '/faculty-students', icon: 'users' },
+  { label: 'Approvals', path: '/registrations', icon: 'reports' },
   { label: 'Scanner', path: '/scanner', icon: 'scan' },
-  { label: 'Reports', path: '/faculty-reports', icon: 'reports' },
+  { label: 'Reports', path: '/faculty-reports', icon: 'chart' },
   { label: 'Profile', path: '/profile', icon: 'user' },
 ];
 
 const ADMIN_NAV = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Students', path: '/students', icon: 'users' },
+  { label: 'Approvals', path: '/registrations', icon: 'reports' },
   { label: 'Faculty', path: '/faculty-management', icon: 'users' },
   { label: 'Scanner', path: '/scanner', icon: 'scan' },
-  { label: 'Reports', path: '/reports', icon: 'reports' },
+  { label: 'Reports', path: '/reports', icon: 'chart' },
   { label: 'Settings', path: '/settings', icon: 'settings' },
 ];
 
@@ -207,10 +209,11 @@ export function Layout() {
     const isStudents = path === '/faculty-students';
     const isScanner = path === '/scanner';
     const isReports = path === '/faculty-reports';
+    const isRegistrations = path === '/registrations';
     const isProfile = path === '/profile' || path.startsWith('/profile/');
     const isNotifications = path === '/notifications';
     const isSubScreen = path.startsWith('/faculty-student/') || path === '/faculty-attendance-date' || path === '/faculty-settings' || path.startsWith('/sessions');
-    const isMainTab = isHome || isStudents || isScanner || isReports || isProfile;
+    const isMainTab = isHome || isStudents || isRegistrations || isScanner || isReports || isProfile;
 
     function renderFacultyHeader() {
       if (isSubScreen) return null;
@@ -294,6 +297,18 @@ export function Layout() {
         );
       }
 
+      if (isRegistrations) {
+        return (
+          <header className="hive-header">
+            <button className="hive-icon-btn ghost" onClick={() => navigate('/')} aria-label="Back to home">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }} aria-hidden="true"><polyline points="15 6 9 12 15 18" /></svg>
+            </button>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700, margin: 0, letterSpacing: '-.01em', flex: 1, textAlign: 'center' }}>Approvals</h1>
+            <div style={{ width: 40 }} />
+          </header>
+        );
+      }
+
       if (isProfile) {
         return (
           <header className="hive-header">
@@ -345,9 +360,10 @@ export function Layout() {
   const isAdminFaculty = path === '/faculty-management';
   const isAdminScanner = path === '/scanner';
   const isAdminReports = path === '/reports';
+  const isAdminRegistrations = path === '/registrations';
   const isAdminSettings = path === '/settings';
   const isSubScreen = path.startsWith('/students/') || path.startsWith('/faculty-management/') || path.startsWith('/categories') || path.startsWith('/sessions') || path.startsWith('/activity-logs') || path.startsWith('/admin/');
-  const isMainTab = isAdminHome || isAdminStudents || isAdminFaculty || isAdminScanner || isAdminReports || isAdminSettings;
+  const isMainTab = isAdminHome || isAdminStudents || isAdminRegistrations || isAdminFaculty || isAdminScanner || isAdminReports || isAdminSettings;
 
   function renderAdminHeader() {
     if (isSubScreen) return null;
@@ -378,6 +394,7 @@ export function Layout() {
 
     const titles: Record<string, string> = {
       '/students': 'Students',
+      '/registrations': 'Approvals',
       '/faculty-management': 'Faculty',
       '/scanner': 'Scanner',
       '/reports': 'Reports',

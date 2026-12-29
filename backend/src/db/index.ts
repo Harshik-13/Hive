@@ -1,1 +1,1 @@
-export { initDb, getDb, saveDb, closeDb, validateDb, EXPECTED_TABLES } from './pg-adapter';
+export { initDb, getDb, withTransaction, saveDb, closeDb, validateDb, EXPECTED_TABLES } from './pg-adapter';

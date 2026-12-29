@@ -1,4 +1,4 @@
-import { Pool, types } from 'pg';
+import { Pool, PoolClient, types } from 'pg';
 import { config } from '../config';
 import { logger } from '../utils/logger';
 
@@ -49,6 +49,27 @@ export async function initDb(): Promise<void> {
 export function getDb(): Pool {
   const p = getOrCreatePool();
   return p;
+}
+
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>
+): Promise<T> {
+  const client = await getDb().connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // ignore rollback failure if connection dropped
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 export function saveDb(): void {

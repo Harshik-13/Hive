@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 0 — Student Identity, Self-Registration, Restricted Onboarding Token & Approval
+- **Added `withTransaction(fn)`** (`backend/src/db/pg-adapter.ts`, re-exported from `backend/src/db/index.ts`) using a dedicated `PoolClient`.
+- **Added `logAuditTx(client, entry)`** (`backend/src/services/audit.ts`) so critical audit rows commit/roll back atomically inside transactions.
+- **Schema migration** (`backend/src/db/migrate.ts`): expanded `users.status` CHECK (`profile_incomplete`, `pending_approval`, `invited`, `active`, `rejected`, `suspended`, `deactivated`), added `approved_by`, `approved_at`, `rejected_by`, `rejected_at`, `rejection_reason` on `users`, added `academic_year` (1–4) and `profile_completed_at` on `students`, and added normalized unique indexes `idx_users_email_lower`, `idx_students_roll_upper`, `idx_students_email_lower`.
+- **Auth & Google OAuth** (`backend/src/config/index.ts`, `backend/src/services/auth.ts`, `backend/src/middleware/auth.ts`, `backend/src/services/googleAuth.ts`, `backend/src/routes/auth.ts`):
+  - Existing users (`google_sub`, then `LOWER(email)`) resolved before student roll-regex validation so Admin/Faculty are unaffected.
+  - Previously auto-provisioned student accounts without `approved_at` cannot bypass pilot approval.
+  - Configurable `STUDENT_ROLL_REGEX` validates student email local-parts (rejecting invalid formats with `400 INVALID_ACADEMIC_EMAIL`).
+  - Existing student records reused under `FOR UPDATE` without overwriting valid historical fields; conflicting roll/email rows return `409 IDENTITY_CONFLICT`.
+  - Restricted onboarding JWT (`scope: 'onboarding'`, `1h` TTL) rejected by `requireAuth` (`403`) on all non-onboarding endpoints.
+  - Onboarding submission updates `users.name` and `students.name` atomically with `branch`, `section`, `academic_year`, `profile_completed_at`, and `logAuditTx`; immutable fields (`roll`, `email`, `status`) cannot be modified.
+- **Registration management API** (`backend/src/routes/registrations.ts`, mounted in `backend/src/app.ts`):
+  - `GET /api/registrations`, `PATCH /api/registrations/:userId/approve`, `PATCH /api/registrations/:userId/reject` (reason required) accessible to **Admin and Faculty** with `FOR UPDATE` row locking (`409` on stale/conflicting transitions) and atomic `logAuditTx`.
+  - `PATCH /api/registrations/:userId/suspend` and `PATCH /api/registrations/:userId/reinstate` restricted to **Admin only**.
+- **Frontend UI** (`AuthContext.tsx`, `ProtectedRoute.tsx`, `Login.tsx`, `OnboardingPage.tsx`, `PendingApprovalPage.tsx`, `RegistrationsPage.tsx`, `App.tsx`, `Layout.tsx`):
+  - Full `tokenScope` handling, onboarding form with editable name + read-only roll/email + academic year (1–4) (no `Hostel`), pending approval status screen, and shared **Approvals** queue for Admin & Faculty showing decision actor and status.
+- **Tests**: added `backend/tests/phase0.onboarding.integration.test.ts` (4/4 passed on PostgreSQL `workspace_test`).
+- **Verification**: `BE_BUILD=0`, `FE_BUILD=0`, `FE_TEST=0` (15/15 passed), `P0_TEST=0` (4/4 passed).
+- **Plan**: `docs/V1_REDESIGN_PLAN.md` saved.
+
 ### Task / Why
 Stabilize the broken working tree, remove dead/legacy code, resolve CodeRabbit and independent code-review findings, fix empty student views (2,198 DB rows hidden by `onboarded` filter and `limit: 100` cap), fix login routing and 404 links, add responsive desktop sidebar layout, run `/unslop` UI polish pass, and adopt Beru-style `AGENTS.md` discipline.
 
