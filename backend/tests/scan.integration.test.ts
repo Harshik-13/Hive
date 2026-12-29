@@ -39,26 +39,27 @@ describe('POST /api/scan — Functional', () => {
     expect(res.body.data.exitTime).toBeNull();
   });
 
-  it('Case 2: should exit an active session on second scan', async () => {
+  it('Case 2: should exit an active session directly to completed on second scan', async () => {
     const res = await request(app)
       .post('/api/scan')
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
-      .send({ barcode: 'STU001' });
+      .send({ barcode: 'STU001', action: 'exit' });
 
     expect(res.status).toBe(200);
     expect(res.body.data.code).toBe('SUCCESS_EXIT');
-    expect(res.body.data.sessionStatus).toBe('awaiting_summary');
+    expect(res.body.data.sessionStatus).toBe('completed');
     expect(res.body.data.exitTime).toBeDefined();
   });
 
-  it('Case 3: should reject scan when session is awaiting_summary', async () => {
+  it('Case 3: should allow immediate re-entry after a completed session', async () => {
     const res = await request(app)
       .post('/api/scan')
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
-      .send({ barcode: 'STU001' });
+      .send({ barcode: 'STU001', action: 'entry' });
 
-    expect(res.status).toBe(422);
-    expect(res.body.error).toBe('SUMMARY_REQUIRED');
+    expect(res.status).toBe(200);
+    expect(res.body.data.code).toBe('SUCCESS_ENTRY');
+    expect(res.body.data.sessionStatus).toBe('active');
   });
 
   it('Case 4: should create new entry for different student', async () => {
@@ -87,8 +88,8 @@ describe('POST /api/scan — Functional', () => {
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
       .send({ barcode: '   ' });
 
-    expect(res.status).toBe(422);
-    expect(res.body.error).toBe('STUDENT_NOT_FOUND');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_BARCODE');
   });
 
   it('Case 5: should reject invalid barcode (non-existent)', async () => {
@@ -107,8 +108,8 @@ describe('POST /api/scan — Functional', () => {
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
       .send({ barcode: '<script>alert(1)</script>' });
 
-    expect(res.status).toBe(422);
-    expect(res.body.error).toBe('STUDENT_NOT_FOUND');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_BARCODE');
   });
 
   it('Case 6: should reject student role from scanning', async () => {
@@ -148,11 +149,11 @@ describe('POST /api/scan — Functional', () => {
 });
 
 describe('POST /api/scan — Entry and Exit cycle for same student', () => {
-  it('should complete full cycle: entry -> exit -> summary required', async () => {
+  it('should complete full cycle: entry -> exit -> re-entry without mandatory summary', async () => {
     const entry = await request(app)
       .post('/api/scan')
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
-      .send({ barcode: 'STU003' });
+      .send({ barcode: 'STU003', action: 'entry' });
 
     expect(entry.status).toBe(200);
     expect(entry.body.data.code).toBe('SUCCESS_ENTRY');
@@ -160,18 +161,20 @@ describe('POST /api/scan — Entry and Exit cycle for same student', () => {
     const exit = await request(app)
       .post('/api/scan')
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
-      .send({ barcode: 'STU003' });
+      .send({ barcode: 'STU003', action: 'exit' });
 
     expect(exit.status).toBe(200);
     expect(exit.body.data.code).toBe('SUCCESS_EXIT');
+    expect(exit.body.data.sessionStatus).toBe('completed');
 
-    const blocked = await request(app)
+    const reentry = await request(app)
       .post('/api/scan')
       .set('Authorization', `Bearer ${tokens.facultyToken}`)
-      .send({ barcode: 'STU003' });
+      .send({ barcode: 'STU003', action: 'entry' });
 
-    expect(blocked.status).toBe(422);
-    expect(blocked.body.error).toBe('SUMMARY_REQUIRED');
+    expect(reentry.status).toBe(200);
+    expect(reentry.body.data.code).toBe('SUCCESS_ENTRY');
+    expect(reentry.body.data.sessionStatus).toBe('active');
   });
 });
 

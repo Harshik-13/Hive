@@ -175,10 +175,10 @@ describe('Students API', () => {
 describe('Sessions API', () => {
   let sessionId: number;
 
-  it('POST /api/sessions — should create session as faculty', async () => {
+  it('POST /api/sessions — should create session as faculty directly in active state', async () => {
     const res = await request(app).post('/api/sessions').set('Authorization', `Bearer ${tokens.facultyToken}`).send({ studentId: 1 });
     expect(res.status).toBe(201);
-    expect(res.body.data.status).toBe('created');
+    expect(res.body.data.status).toBe('active');
     expect(res.body.data.studentId).toBe(1);
     sessionId = res.body.data.id;
   });
@@ -199,32 +199,27 @@ describe('Sessions API', () => {
     expect(res.status).toBe(400);
   });
 
-  it('PATCH /api/sessions/:id/exit — should exit session', async () => {
+  it('PATCH /api/sessions/:id/exit — should return 410 GONE (deprecated in V1)', async () => {
     const res = await request(app).patch(`/api/sessions/${sessionId}/exit`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ categoryId: 1 });
+    expect(res.status).toBe(410);
+  });
+
+  it('PATCH /api/sessions/:id/complete — should return 410 GONE (deprecated in V1)', async () => {
+    const res = await request(app).patch(`/api/sessions/${sessionId}/complete`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ summary: 'Completed work on feature X' });
+    expect(res.status).toBe(410);
+  });
+
+  it('PATCH /api/sessions/:id/manual-exit — should complete active session directly', async () => {
+    const res = await request(app).patch(`/api/sessions/${sessionId}/manual-exit`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ reason: 'Test completion' });
     expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('awaiting_summary');
+    expect(res.body.data.status).toBe('completed');
     expect(res.body.data.exitTime).toBeDefined();
   });
 
-  it('PATCH /api/sessions/:id/exit — should reject invalid transition', async () => {
-    const res = await request(app).patch(`/api/sessions/${sessionId}/exit`).set('Authorization', `Bearer ${tokens.facultyToken}`);
+  it('PATCH /api/sessions/:id/manual-exit — should reject invalid transition on completed session', async () => {
+    const res = await request(app).patch(`/api/sessions/${sessionId}/manual-exit`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ reason: 'Repeat exit' });
     expect(res.status).toBe(409);
     expect(res.body.error).toBe('INVALID_TRANSITION');
-  });
-
-  it('PATCH /api/sessions/:id/complete — should complete session', async () => {
-    const res = await request(app).patch(`/api/sessions/${sessionId}/complete`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ summary: 'Completed work on feature X' });
-    expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('completed');
-    expect(res.body.data.summary).toBe('Completed work on feature X');
-  });
-
-  it('PATCH /api/sessions/:id/complete — should reject missing summary', async () => {
-    const second = await request(app).post('/api/sessions').set('Authorization', `Bearer ${tokens.facultyToken}`).send({ studentId: 2 });
-    const secondId = second.body.data.id;
-    await request(app).patch(`/api/sessions/${secondId}/exit`).set('Authorization', `Bearer ${tokens.facultyToken}`);
-    const res = await request(app).patch(`/api/sessions/${secondId}/complete`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({});
-    expect(res.status).toBe(400);
   });
 
   it('GET /api/sessions — should list sessions', async () => {
@@ -248,7 +243,7 @@ describe('Sessions API', () => {
 
   it('GET /api/sessions/active/:studentId — should return active session', async () => {
     const fresh = await request(app).post('/api/sessions').set('Authorization', `Bearer ${tokens.facultyToken}`).send({ studentId: 1 });
-    await request(app).patch(`/api/sessions/${fresh.body.data.id}/start`).set('Authorization', `Bearer ${tokens.facultyToken}`);
+    expect(fresh.status).toBe(201);
     const res = await request(app).get('/api/sessions/active/1').set('Authorization', `Bearer ${tokens.adminToken}`);
     expect(res.status).toBe(200);
     expect(res.body.data).not.toBeNull();

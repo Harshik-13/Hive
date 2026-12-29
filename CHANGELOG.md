@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 4 — Security & Verification Hardening
+- **Migration concurrency safety** (`backend/src/db/migrate.ts`): guarded `users_status_check` and `students_academic_year_check` inside `DO $$` blocks with `pg_advisory_xact_lock` and `pg_constraint` existence/definition checks to prevent `42710` duplicate-constraint races.
+- **Test DB setup ordering** (`backend/tests/helpers/setupDb.ts`): wrapped `initDb`/`migrate`/`seed` inside `beforeAll(..., 30000)` so Vitest awaits setup before running tests or closing the pool (eliminates the `health.test.ts` unhandled pool-closed rejection).
+- **Aligned legacy integration tests to V1 contract** (`helpers/googleOAuth.ts`, `scan.integration.test.ts`, `domain.integration.test.ts`, `domain-extended.integration.test.ts`, `googleAuth.integration.test.ts`):
+  - Upserted `stu001@vnrvjiet.in` as an approved active student (`approved_at = NOW()`) so `studentToken` carries `scope: 'app'`.
+  - Updated scan assertions to V1 (`active → completed`, explicit `action: 'entry' | 'exit'`, immediate re-entry allowed, `400 INVALID_BARCODE` on whitespace/special chars).
+  - Updated session assertions (`POST /api/sessions` starts `'active'`, `PATCH /exit` & `/complete` return `410 GONE`, `manual-exit` transitions directly to `'completed'`, `/start` rejects already-active session with `409`).
+  - Updated `googleAuth` assertions for Phase 0 roll-regex validation (`400 INVALID_ACADEMIC_EMAIL`), `tokenScope: 'onboarding'`, `academicYear`, `status: 'pending_approval'`, and active student profile edit behavior.
+- **Verification**: `BE_BUILD=0`; full suite 14/15 files (191/192) passed, then `googleAuth.integration.test.ts` 30/30 passed after fixing the final onboarding assertion (0 unhandled errors); static secret & XSS pattern scan clean. Live desktop/mobile E2E remains `NOT VERIFIED`.
+
 ### Phase 3 — Frontend Workflow Alignment
 - **Scanner & camera re-arming** (`frontend/src/components/scanner/CameraScanner.tsx`, `frontend/src/hooks/useScanner.ts`, `frontend/src/pages/Scanner.tsx`, `frontend/src/services/scanService.ts`, `frontend/src/services/index.ts`):
   - Replaced timed 2s pause with frame-absence re-arming (`ABSENCE_REARM_MS = 1200`) and emitted `(barcode, clientEventId)`.

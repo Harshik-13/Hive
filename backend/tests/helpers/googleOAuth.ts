@@ -76,6 +76,9 @@ export async function setupGoogleAuth(): Promise<TestAuthTokens> {
   await db.query(
     "INSERT INTO users (email, name, role_id, status) VALUES ('faculty.google@vnrvjiet.in', 'Test Faculty', 'faculty', 'active') ON CONFLICT (email) DO NOTHING"
   );
+  await db.query(
+    "INSERT INTO users (email, name, role_id, status, approved_at) VALUES ('stu001@vnrvjiet.in', 'Alice Student', 'student', 'active', NOW()) ON CONFLICT (email) DO UPDATE SET status = 'active', approved_at = COALESCE(users.approved_at, NOW())"
+  );
 
   const adminRes = await request(app)
     .post('/api/auth/google')

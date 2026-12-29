@@ -16,6 +16,7 @@ const TEST_EMAILS = [
   'student.google@vnrvjiet.in',
   'suspended.google@vnrvjiet.in',
   'unknown.google@vnrvjiet.in',
+  '25071a0599@vnrvjiet.in',
   'faculty-bind.google@vnrvjiet.in',
   'conflict.google@vnrvjiet.in',
 ];
@@ -73,7 +74,7 @@ beforeAll(async () => {
     "INSERT INTO users (email, name, role_id, status) VALUES ('admin.google@vnrvjiet.in', 'Google Test Admin', 'admin', 'active')"
   );
   await db.query(
-    "INSERT INTO users (email, name, role_id, status) VALUES ('student.google@vnrvjiet.in', 'Google Test Student', 'student', 'active')"
+    "INSERT INTO users (email, name, role_id, status, approved_at) VALUES ('student.google@vnrvjiet.in', 'Google Test Student', 'student', 'active', NOW())"
   );
   await db.query(
     "INSERT INTO students (roll, name, email, branch, section, status) VALUES ('GOOGLE01', 'Google Test Student', 'student.google@vnrvjiet.in', 'CSE', 'A', 'enrolled')"
@@ -150,15 +151,13 @@ describe('POST /api/auth/google — successful sign-in', () => {
 });
 
 describe('POST /api/auth/google — rejections', () => {
-  it('should auto-provision a student with a valid-domain email and no existing account', async () => {
+  it('should reject an unknown email that does not match the student roll format', async () => {
     const res = await request(app)
       .post('/api/auth/google')
       .send({ credential: signGoogleToken(baseClaims({ email: 'unknown.google@vnrvjiet.in', sub: 'sub-unknown' })) });
 
-    expect(res.status).toBe(200);
-    expect(res.body.token).toBeDefined();
-    expect(res.body.user.role).toBe('student');
-    expect(res.body.needsOnboarding).toBe(true);
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('INVALID_ACADEMIC_EMAIL');
   });
 
   it('should reject non-allowlisted domains', async () => {
@@ -293,14 +292,15 @@ describe('Google login audit trail', () => {
 });
 
 describe('POST /api/auth/google — student provisioning', () => {
-  it('should return needsOnboarding: true for a newly provisioned student', async () => {
+  it('should return needsOnboarding: true with restricted onboarding scope for a valid student roll email', async () => {
     const res = await request(app)
       .post('/api/auth/google')
-      .send({ credential: signGoogleToken(baseClaims({ email: 'unknown.google@vnrvjiet.in', sub: 'sub-unknown' })) });
+      .send({ credential: signGoogleToken(baseClaims({ email: '25071a0599@vnrvjiet.in', sub: 'sub-roll-25071a0599' })) });
 
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe('student');
     expect(res.body.needsOnboarding).toBe(true);
+    expect(res.body.tokenScope).toBe('onboarding');
     expect(res.body.user.studentId).toBeDefined();
   });
 
@@ -332,10 +332,10 @@ describe('POST /api/auth/google — student provisioning', () => {
 });
 
 describe('POST /api/auth/onboarding', () => {
-  it('should complete onboarding for a student who needs it', async () => {
+  it('should complete onboarding for a student who needs it and transition to pending_approval', async () => {
     const loginRes = await request(app)
       .post('/api/auth/google')
-      .send({ credential: signGoogleToken(baseClaims({ email: 'unknown.google@vnrvjiet.in', sub: 'sub-unknown' })) });
+      .send({ credential: signGoogleToken(baseClaims({ email: '25071a0599@vnrvjiet.in', sub: 'sub-roll-25071a0599' })) });
     expect(loginRes.status).toBe(200);
     const token = loginRes.body.token;
 
@@ -348,8 +348,9 @@ describe('POST /api/auth/onboarding', () => {
     const onbRes = await request(app)
       .post('/api/auth/onboarding')
       .set('Authorization', `Bearer ${token}`)
-      .send({ branch: 'CSE', section: 'B', hostel: 'BH1' });
+      .send({ branch: 'CSE', section: 'B', academicYear: 1 });
     expect(onbRes.status).toBe(200);
+    expect(onbRes.body.status).toBe('pending_approval');
 
     const statusRes2 = await request(app)
       .get('/api/auth/onboarding/status')
@@ -368,11 +369,11 @@ describe('POST /api/auth/onboarding', () => {
     const onbRes = await request(app)
       .post('/api/auth/onboarding')
       .set('Authorization', `Bearer ${token}`)
-      .send({ branch: 'CSE', section: 'A' });
+      .send({ branch: 'CSE', section: 'A', academicYear: 1 });
     expect(onbRes.status).toBe(403);
   });
 
-  it('should reject if onboarding already completed', async () => {
+  it('should allow an active student to update profile details while staying active', async () => {
     const loginRes = await request(app)
       .post('/api/auth/google')
       .send({ credential: signGoogleToken(baseClaims({ email: 'student.google@vnrvjiet.in', sub: 'sub-student' })) });
@@ -382,9 +383,9 @@ describe('POST /api/auth/onboarding', () => {
     const onbRes = await request(app)
       .post('/api/auth/onboarding')
       .set('Authorization', `Bearer ${token}`)
-      .send({ branch: 'ECE', section: 'C' });
-    expect(onbRes.status).toBe(400);
-    expect(onbRes.body.error).toBe('ALREADY_COMPLETED');
+      .send({ branch: 'ECE', section: 'C', academicYear: 1 });
+    expect(onbRes.status).toBe(200);
+    expect(onbRes.body.status).toBe('active');
   });
 });
 
@@ -429,7 +430,7 @@ describe('POST /api/auth/google — Phase 5 faculty/admin binding', () => {
 
     const res = await request(app)
       .post('/api/auth/google')
-      .send({ credential: signGoogleToken(baseClaims({ email: 'newperson.google@vnrvjiet.in', sub: 'sub-newperson' })) });
+      .send({ credential: signGoogleToken(baseClaims({ email: '25071a0598@vnrvjiet.in', sub: 'sub-newperson' })) });
 
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe('student');
@@ -437,8 +438,8 @@ describe('POST /api/auth/google — Phase 5 faculty/admin binding', () => {
     const afterResult = await db.query("SELECT COUNT(*) as count FROM users WHERE role_id = 'admin'");
     expect(parseInt(afterResult.rows[0].count, 10)).toBe(before);
 
-    await db.query("DELETE FROM students WHERE email = 'newperson.google@vnrvjiet.in'");
-    await db.query("DELETE FROM users WHERE email = 'newperson.google@vnrvjiet.in'");
+    await db.query("DELETE FROM students WHERE email = '25071a0598@vnrvjiet.in'");
+    await db.query("DELETE FROM users WHERE email = '25071a0598@vnrvjiet.in'");
   });
 
   it('should audit identity conflicts as GOOGLE_LOGIN_FAILED', async () => {

@@ -197,16 +197,15 @@ describe('Session Manual Exit & Override API', () => {
     sessionId = res.body.data.id;
   });
 
-  it('PATCH /api/sessions/:id/start — should start the session', async () => {
+  it('PATCH /api/sessions/:id/start — should reject starting an already active session', async () => {
     const res = await request(app).patch(`/api/sessions/${sessionId}/start`).set('Authorization', `Bearer ${tokens.facultyToken}`);
-    expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('active');
+    expect(res.status).toBe(409);
   });
 
-  it('PATCH /api/sessions/:id/manual-exit — should perform manual exit', async () => {
+  it('PATCH /api/sessions/:id/manual-exit — should perform manual exit directly to completed', async () => {
     const res = await request(app).patch(`/api/sessions/${sessionId}/manual-exit`).set('Authorization', `Bearer ${tokens.facultyToken}`).send({ reason: 'Student left early', categoryId: 1 });
     expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('awaiting_summary');
+    expect(res.body.data.status).toBe('completed');
     expect(res.body.data.isManualExit).toBe(true);
     expect(res.body.data.manualExitReason).toBe('Student left early');
   });

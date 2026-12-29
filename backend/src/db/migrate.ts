@@ -157,10 +157,21 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub)`);
 
   // 17. Phase 0: Student self-registration & approval lifecycle columns
-  await db.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_status_check`);
   await db.query(`
-    ALTER TABLE users ADD CONSTRAINT users_status_check
-    CHECK (status IN ('profile_incomplete', 'pending_approval', 'invited', 'active', 'rejected', 'suspended', 'deactivated'))
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(727001);
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'users_status_check'
+          AND conrelid = 'users'::regclass
+          AND pg_get_constraintdef(oid) LIKE '%profile_incomplete%'
+      ) THEN
+        ALTER TABLE users DROP CONSTRAINT IF EXISTS users_status_check;
+        ALTER TABLE users ADD CONSTRAINT users_status_check
+          CHECK (status IN ('profile_incomplete', 'pending_approval', 'invited', 'active', 'rejected', 'suspended', 'deactivated'));
+      END IF;
+    END $$;
   `);
   await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS approved_by INTEGER REFERENCES users(id)`);
   await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS approved_at TIMESTAMP WITH TIME ZONE`);
@@ -169,8 +180,20 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
   await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS rejection_reason TEXT`);
 
   await db.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS academic_year SMALLINT`);
-  await db.query(`ALTER TABLE students DROP CONSTRAINT IF EXISTS students_academic_year_check`);
-  await db.query(`ALTER TABLE students ADD CONSTRAINT students_academic_year_check CHECK (academic_year IS NULL OR (academic_year BETWEEN 1 AND 4))`);
+  await db.query(`
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(727002);
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'students_academic_year_check'
+          AND conrelid = 'students'::regclass
+      ) THEN
+        ALTER TABLE students ADD CONSTRAINT students_academic_year_check
+          CHECK (academic_year IS NULL OR (academic_year BETWEEN 1 AND 4));
+      END IF;
+    END $$;
+  `);
   await db.query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS profile_completed_at TIMESTAMP WITH TIME ZONE`);
 
   // Normalized uniqueness guards (fail loudly on pre-existing duplicates)
