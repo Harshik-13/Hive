@@ -149,13 +149,11 @@ Copy `backend/.env.example` to `backend/.env` and edit:
 | `JWT_SECRET` | `change-me-in-production` | Token signing key |
 | `JWT_EXPIRY_HOURS` | `12` | Token lifetime |
 | `CORS_ORIGINS` | `http://localhost:5173` | Allowed origins |
-| `SMTP_HOST` | `smtp.gmail.com` | Email server |
-| `SMTP_USER` | — | Gmail address |
-| `SMTP_PASS` | — | Gmail app password |
 | `VAPID_PUBLIC_KEY` | — | Push notification public key |
 | `VAPID_PRIVATE_KEY` | — | Push notification private key |
-| `FRONTEND_URL` | `http://localhost:5173` | Frontend origin (for reset links) |
+| `FRONTEND_URL` | `http://localhost:5173` | Frontend origin |
 | `STUDENT_EMAIL_DOMAIN` | `@vnrvjiet.in` | Student email domain |
+| `STUDENT_ROLL_REGEX` | `^\d{2}07\d[A-Za-z]\d{2}[A-Za-z0-9]{2}$` | Institutional roll regex for self-registration |
 | `GOOGLE_CLIENT_ID` | — | Google OAuth client ID (enables `/api/auth/google`) |
 | `GOOGLE_JWKS_URI` | `https://www.googleapis.com/oauth2/v3/certs` | Google public keys (override for testing) |
 | `ALLOWED_EMAIL_DOMAINS` | `@vnrvjiet.in,@gmail.com` | Comma-separated domain allowlist for Google login |

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 1 — Database Integrity & Transaction Foundation
+- **DB URL password redaction** (`backend/src/index.ts`): startup log now outputs only `protocol//host/database`, never credentials.
+- **Schema integrity & migration** (`backend/src/db/migrate.ts`):
+  - Added nullable `workspace_sessions.closed_at` for system auto-closure (never fabricates physical `exit_time`).
+  - Added `scan_idempotency_keys` table with composite PK `(actor_id, client_event_id)` and `request_fingerprint`.
+  - Added diagnostic-first transactional reconciliation for legacy `'awaiting_summary'` and `'created'` rows (preserves `exit_time = NULL` on stale `>24h` auto-closes; aborts loudly with conflicting IDs on duplicate open sessions).
+  - Added partial unique index `idx_sessions_one_active_per_student` (`WHERE status = 'active'`).
+- **Docs cleanup** (`README.md`): removed remaining stale `SMTP_*` env rows and documented `STUDENT_ROLL_REGEX`.
+- **Tests**: added `backend/tests/phase1.integrity.integration.test.ts` (5/5 passed).
+- **Verification**: `BE_BUILD=0`, `phase0` (4/4) + `phase1` (5/5) = **9/9 passed** on PostgreSQL `workspace_test`.
+
 ### Repo Cleanup
 - Removed superseded `ui_sketches/` (6 old static HTML mockups) and `AUTH_MIGRATION_GOOGLE_OAUTH.md` (completed legacy-to-OAuth migration blueprint, superseded by Phase 0 and `docs/V1_REDESIGN_PLAN.md`).
 

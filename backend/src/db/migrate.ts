@@ -1,4 +1,4 @@
-import { initDb, getDb, closeDb } from './index';
+import { initDb, getDb, withTransaction, closeDb } from './index';
 import { logger } from '../utils/logger';
 
 export async function migrate(options?: { skipClose?: boolean }): Promise<void> {
@@ -177,6 +177,93 @@ export async function migrate(options?: { skipClose?: boolean }): Promise<void> 
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(TRIM(email)))`);
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_students_roll_upper ON students (UPPER(TRIM(roll)))`);
   await db.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_students_email_lower ON students (LOWER(TRIM(email))) WHERE email IS NOT NULL`);
+
+  // 18. Phase 1: DB integrity & transaction foundation
+  await db.query(`ALTER TABLE workspace_sessions ADD COLUMN IF NOT EXISTS closed_at TIMESTAMP WITH TIME ZONE`);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS scan_idempotency_keys (
+      client_event_id TEXT NOT NULL,
+      actor_id INTEGER NOT NULL REFERENCES users(id),
+      request_fingerprint TEXT NOT NULL,
+      status_code INTEGER NOT NULL,
+      response_json TEXT NOT NULL,
+      created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (actor_id, client_event_id)
+    )
+  `);
+  await db.query(`CREATE INDEX IF NOT EXISTS idx_scan_idem_created ON scan_idempotency_keys (created_at)`);
+
+  // Diagnostic-first reconciliation for legacy 'awaiting_summary' and 'created' rows
+  await withTransaction(async (client) => {
+    // 1. awaiting_summary -> completed (physical exit already recorded; summary optional in V1)
+    const awaitingRes = await client.query(`
+      UPDATE workspace_sessions
+      SET status = 'completed',
+          completion_reason = COALESCE(completion_reason, 'normal')
+      WHERE status = 'awaiting_summary'
+    `);
+    if ((awaitingRes.rowCount ?? 0) > 0) {
+      logger.info(`Reconciled ${awaitingRes.rowCount} legacy awaiting_summary session(s) to completed`);
+    }
+
+    // 2. created WITH physical exit_time -> completed
+    const createdExitedRes = await client.query(`
+      UPDATE workspace_sessions
+      SET status = 'completed',
+          completion_reason = COALESCE(completion_reason, 'normal')
+      WHERE status = 'created' AND exit_time IS NOT NULL
+    `);
+    if ((createdExitedRes.rowCount ?? 0) > 0) {
+      logger.info(`Reconciled ${createdExitedRes.rowCount} created session(s) with exit_time to completed`);
+    }
+
+    // 3. created > 24h old WITHOUT exit_time -> auto_completed with exit_time preserved as NULL
+    const createdStaleRes = await client.query(`
+      UPDATE workspace_sessions
+      SET status = 'completed',
+          completion_reason = 'auto_completed',
+          closed_at = COALESCE(closed_at, NOW())
+      WHERE status = 'created'
+        AND exit_time IS NULL
+        AND entry_time < NOW() - INTERVAL '24 hours'
+    `);
+    if ((createdStaleRes.rowCount ?? 0) > 0) {
+      logger.info(`Auto-closed ${createdStaleRes.rowCount} stale (>24h) created session(s) with exit_time = NULL`);
+    }
+
+    // 4. Abort loudly on duplicate open ('created' or 'active') rows for the same student
+    const dupOpenRes = await client.query(`
+      SELECT student_id, COUNT(*)::int AS open_count, ARRAY_AGG(id ORDER BY entry_time) AS session_ids
+      FROM workspace_sessions
+      WHERE status IN ('created', 'active')
+      GROUP BY student_id
+      HAVING COUNT(*) > 1
+    `);
+    if (dupOpenRes.rows.length > 0) {
+      const summary = dupOpenRes.rows
+        .map((r: { student_id: number; session_ids: number[] }) => `student_id=${r.student_id} sessions=[${r.session_ids.join(',')}]`)
+        .join('; ');
+      throw new Error(`Migration aborted: duplicate open sessions require manual reconciliation: ${summary}`);
+    }
+
+    // 5. Promote remaining unique recent (<24h, exit_time IS NULL) created rows to active
+    const createdRecentRes = await client.query(`
+      UPDATE workspace_sessions
+      SET status = 'active'
+      WHERE status = 'created' AND exit_time IS NULL
+    `);
+    if ((createdRecentRes.rowCount ?? 0) > 0) {
+      logger.info(`Promoted ${createdRecentRes.rowCount} recent unique created session(s) to active`);
+    }
+  });
+
+  // Single active session per student DB-level invariant
+  await db.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_one_active_per_student
+    ON workspace_sessions (student_id)
+    WHERE status = 'active'
+  `);
 
   logger.info('Migration completed successfully');
   if (!options?.skipClose) {

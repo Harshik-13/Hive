@@ -36,13 +36,22 @@ async function bootstrap(): Promise<void> {
   logger.info('Database bootstrap completed successfully');
 }
 
+function redactDatabaseUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw);
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
+  } catch {
+    return '[redacted]';
+  }
+}
+
 async function start(): Promise<void> {
   await bootstrap();
 
   const port = config.port;
   server = app.listen(port, () => {
     logger.info(`Server running on port ${port} in ${config.env} mode`);
-    logger.info(`Database: ${config.database.url}`);
+    logger.info(`Database: ${redactDatabaseUrl(config.database.url)}`);
   });
 
   maintenanceInterval = setInterval(async () => {
