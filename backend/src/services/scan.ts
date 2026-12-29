@@ -99,8 +99,9 @@ export async function processScan(
       notification: { studentId: number; sessionId: number; type: 'entry' | 'exit'; message: string } | null;
     }> => {
     let notification: { studentId: number; sessionId: number; type: 'entry' | 'exit'; message: string } | null = null;
-    // 1. Actor-scoped idempotency replay check
+    // 1. Serialize & check actor-scoped idempotency replay
     if (clientEventId) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`scan_idem:${recorderId}:${clientEventId}`]);
       const idemRes = await client.query(
         'SELECT request_fingerprint, status_code, response_json FROM scan_idempotency_keys WHERE actor_id = $1 AND client_event_id = $2',
         [recorderId, clientEventId]
@@ -139,7 +140,9 @@ export async function processScan(
         details: { reason: 'student_not_found', roll: canonicalRoll },
         ipAddress: ip,
       });
-      return { response: { code: 'STUDENT_NOT_FOUND', message: 'No student found for the scanned roll number' }, notification: null };
+      const response: ScanResponse = { code: 'STUDENT_NOT_FOUND', message: 'No student found for the scanned roll number' };
+      await saveIdempotency(client, clientEventId, recorderId, fingerprint, response);
+      return { response, notification: null };
     }
 
     const student = stuRes.rows[0] as { id: number; roll: string; name: string; status: string };
@@ -153,7 +156,9 @@ export async function processScan(
         details: { reason: 'account_inactive', status: student.status },
         ipAddress: ip,
       });
-      return { response: { code: 'ACCOUNT_INACTIVE', message: `Student account is ${student.status}` }, notification: null };
+      const response: ScanResponse = { code: 'ACCOUNT_INACTIVE', message: `Student account is ${student.status}` };
+      await saveIdempotency(client, clientEventId, recorderId, fingerprint, response);
+      return { response, notification: null };
     }
 
     // 3. Serialize concurrent scans per student inside transaction
@@ -198,7 +203,7 @@ export async function processScan(
         }
 
         const insertRes = await client.query(
-          "INSERT INTO workspace_sessions (student_id, entry_time, entry_recorder_id, status) VALUES ($1, NOW(), $2, 'active') RETURNING id, entry_time",
+          "INSERT INTO workspace_sessions (student_id, entry_time, entry_recorder_id, status) VALUES ($1, clock_timestamp(), $2, 'active') RETURNING id, entry_time",
           [student.id, recorderId]
         );
         const sessionId = insertRes.rows[0].id as number;
@@ -257,7 +262,7 @@ export async function processScan(
         }
 
         const updateRes = await client.query(
-          "UPDATE workspace_sessions SET exit_time = NOW(), exit_recorder_id = $1, status = 'completed', completion_reason = 'normal' WHERE id = $2 RETURNING exit_time",
+          "UPDATE workspace_sessions SET exit_time = clock_timestamp(), exit_recorder_id = $1, status = 'completed', completion_reason = 'normal' WHERE id = $2 RETURNING exit_time",
           [recorderId, active.id]
         );
         const exitTime = String(updateRes.rows[0].exit_time);

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 1–2 CodeRabbit Fixes
+- **Idempotency race lock** (`backend/src/services/scan.ts`): acquires `pg_advisory_xact_lock(hashtext('scan_idem:' || actorId || ':' || clientEventId))` before checking `scan_idempotency_keys` so concurrent identical event IDs serialize cleanly.
+- **Rejection idempotency** (`backend/src/services/scan.ts`): `STUDENT_NOT_FOUND` and `ACCOUNT_INACTIVE` rejections are now persisted via `saveIdempotency` so retries replay the recorded rejection and mismatched payloads conflict.
+- **Wall-clock timestamps** (`backend/src/services/scan.ts`, `backend/src/services/session.ts`): switched entry/exit SQL timestamps from `NOW()` to `clock_timestamp()` after acquiring the student lock so delayed exit transactions cannot precede entry time.
+- **Strict query param validation** (`backend/src/routes/sessions.ts`): invalid `?studentId=` values now return `400 VALIDATION_ERROR` instead of silently dropping the filter.
+- *Deferred to Phase 3:* frontend callers of the 4 deprecated `410 GONE` endpoints (`/complete`, `/review`, `/exit`, `/category`) will be migrated/removed in Phase 3 (Frontend Workflow Alignment).
+
 ### Phase 2 — Attendance Engine
 - **Canonical barcode identity** (`backend/src/services/student.ts`, `backend/src/services/scan.ts`): removed `parseInt` internal-ID fallback from `lookupStudent()` and `parseBarcode()`. Barcode lookups match strictly by `UPPER(TRIM(roll))`; `getStudent()` now includes `onboarded`.
 - **V1 scan engine** (`backend/src/services/scan.ts`, `backend/src/routes/scan.ts`):

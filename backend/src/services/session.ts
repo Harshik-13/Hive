@@ -203,7 +203,7 @@ export async function createSession(studentId: number, entryRecorderId: number, 
       throw new ConflictError('ACTIVE_SESSION_EXISTS', 'Student already has an active session');
     }
     const insertResult = await client.query(
-      "INSERT INTO workspace_sessions (student_id, entry_time, entry_recorder_id, status) VALUES ($1, NOW(), $2, 'active') RETURNING id",
+      "INSERT INTO workspace_sessions (student_id, entry_time, entry_recorder_id, status) VALUES ($1, clock_timestamp(), $2, 'active') RETURNING id",
       [studentId, entryRecorderId]
     );
     const id = insertResult.rows[0].id as number;

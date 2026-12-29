@@ -62,7 +62,15 @@ router.get('/sessions/stats/:studentId', requireAuth, requireOwnStudentResource,
 router.get('/sessions', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page, limit } = parsePagination(req.query as Record<string, unknown>);
-    let studentId = req.query.studentId ? parsePositiveId(req.query.studentId as string) ?? undefined : undefined;
+    let studentId: number | undefined;
+    if (req.query.studentId !== undefined) {
+      const parsed = parsePositiveId(req.query.studentId as string);
+      if (!parsed) {
+        res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Invalid studentId query parameter' });
+        return;
+      }
+      studentId = parsed;
+    }
 
     if (req.user!.role === 'student') {
       const db = getDb();
