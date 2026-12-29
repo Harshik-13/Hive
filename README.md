@@ -2,7 +2,7 @@
 
 Role-based platform that records student attendance and daily work activity inside the startup workspace.
 
-![Status](https://img.shields.io/badge/status-phase--0--complete-blue)
+![Status](https://img.shields.io/badge/status-phases--0--4--complete-blue)
 ![Plan](https://img.shields.io/badge/plan-V1--redesign-indigo)
 
 ---
@@ -12,7 +12,7 @@ Role-based platform that records student attendance and daily work activity insi
 - **Role-based access** — Admin, Faculty, and Student dashboards with role-specific views and responsive desktop sidebar / mobile bottom nav
 - **Student self-registration & approval (Phase 0)** — Google OAuth with validated `STUDENT_ROLL_REGEX`, restricted onboarding JWT (`scope: 'onboarding'`), minimal profile (name, branch, section, academic year 1–4), and shared Admin/Faculty **Approvals** queue
 - **QR/Barcode scanning** — Camera-based entry/exit scanning via `html5-qrcode` (Faculty & Admin)
-- **Session lifecycle (V1 target)** — `ACTIVE → COMPLETED` with optional post-session category & description (no mandatory summary or faculty approval; see `docs/V1_REDESIGN_PLAN.md`)
+- **Session lifecycle (V1 — implemented)** — `ACTIVE → COMPLETED` with optional post-session category & description (no mandatory summary or faculty approval; see `docs/V1_REDESIGN_PLAN.md`)
 - **Notifications** — Web push (VAPID) and in-app notifications
 - **Student stats & history** — Duration, streaks, and paginated history
 - **Management** — Server-side paginated students, faculty, categories, sessions, activity logs
@@ -61,7 +61,7 @@ Dev accounts are pre-provisioned in the database with admin and faculty roles. N
 
 ```bash
 cd backend
-npm test    # 177 tests across 13 test suites
+npm test    # 192 tests across 15 suites (frontend: 15 tests across 3 suites)
 ```
 
 ---
@@ -121,7 +121,7 @@ npm test    # 177 tests across 13 test suites
 | `/notifications` | NotificationsPage | Notification center with mark-read |
 | `/profile` | ProfilePage | Profile hero, info rows, edit, logout |
 | `/settings` | SettingsPage | Account info, preferences, logout |
-| `/sessions/:id` | SessionDetailPage | Session details, summary submission |
+| `/sessions/:id` | SessionDetailPage | Session details, optional work details |
 
 ---
 

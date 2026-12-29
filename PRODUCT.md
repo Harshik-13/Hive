@@ -18,8 +18,8 @@ A role-based platform that records student attendance and optional daily work ac
 
 ## Operating Context (Hive V1 — see `docs/V1_REDESIGN_PLAN.md`)
 
-- **Onboarding (Phase 0 — Implemented):** Students sign in with `@vnrvjiet.in` Google accounts → receive a restricted `scope: 'onboarding'` token → submit name, branch, section, and academic year (1–4) → Admin or Faculty approves/rejects → approved student gets full `scope: 'app'` JWT on sign-in.
-- **Attendance (Phases 1–2 — Planned):** Faculty or Admin scans student roll-number barcode → `ACTIVE` session created on entry, immediately `COMPLETED` on exit. No mandatory work summary, no faculty summary approval, no offline scan sync in V1.
+- **Onboarding (Phase 0 — Implemented & Tested):** Students sign in with `@vnrvjiet.in` Google accounts → receive a restricted `scope: 'onboarding'` token → submit name, branch, section, and academic year (1–4) → Admin or Faculty approves/rejects → approved student gets full `scope: 'app'` JWT on sign-in.
+- **Attendance (Phases 1–4 — Implemented & Tested):** Faculty or Admin scans student roll-number barcode → `ACTIVE` session created on entry, immediately `COMPLETED` on exit. No mandatory work summary, no faculty summary approval, no offline scan sync in V1. Phase 5 (deployment & private pilot) is pending.
 - **Optional enrichment:** Students may optionally attach or edit a work category and short description (`<= 500` chars) on their own completed sessions.
 
 ## Constraints

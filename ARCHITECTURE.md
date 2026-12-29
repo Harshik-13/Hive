@@ -40,7 +40,7 @@ ACTIVE  →  COMPLETED
  (entry)    (exit scan / manual exit / 24h auto-complete with exit_time = NULL)
 ```
 
-*(Optional post-completion enrichment: students may add or edit `category_id` and `summary` on their own completed sessions without blocking attendance. Legacy `created` and `awaiting_summary` states are being retired in Phases 1–2; `archived` remains Admin-only.)*
+*(Optional post-completion enrichment: students may add or edit `category_id` and `summary` on their own completed sessions without blocking attendance. Legacy `created` and `awaiting_summary` states were retired in Phases 1–2; `archived` remains Admin-only.)*
 
 ---
 
@@ -64,24 +64,26 @@ Status: PENDING_APPROVAL → Admin or Faculty approves / rejects (reason require
 Approved student signs in again → receives full app JWT (scope: 'app')
 ```
 
-### Attendance Flow (Phases 1–2 — Planned)
+### Attendance Flow (Phases 1–3 — Implemented & Tested)
 
 ```
 Faculty or Admin scans student roll-number barcode (UPPER(TRIM(roll)))
   ↓
-No active session → Create WorkspaceSession (status: ACTIVE, entry_time = NOW())
-Active session exists → Close WorkspaceSession (status: COMPLETED, exit_time = NOW())
+No active session → Create WorkspaceSession (status: ACTIVE, entry_time = clock_timestamp())
+Active session exists → Close WorkspaceSession (status: COMPLETED, exit_time = clock_timestamp())
   ↓
 Student stays passive during entry/exit; optionally adds category/description later
 ```
+
+*(Idempotent per-actor `clientEventId` UUID + SHA-256 request fingerprint in `scan_idempotency_keys`, serialized with `pg_advisory_xact_lock`, atomic `logAuditTx`. Optional `action: 'entry' | 'exit'` bypasses the Auto-mode-only 2s glitch window. Auto-close after 24h preserves `exit_time = NULL` and records `closed_at`.)*
 
 ---
 
 ## Scanning Architecture
 
-- **Only faculty scan**. Students NEVER scan.
-- Faculty mobile device performs all barcode scanning.
-- Student phones are used for: notifications, dashboard, work category selection, work summary submission, attendance history.
+- **Faculty (primary) and Admin (backup) scan**. Students NEVER scan.
+- Mobile/desktop browser performs barcode/QR scanning via `html5-qrcode` with frame-absence re-arming (`1,200ms`) and `Auto / Entry / Exit` mode toggle.
+- Student devices are used passively for: dashboard, attendance history, statistics, notifications, and optional post-session category/description enrichment.
 
 ---
 
@@ -89,35 +91,26 @@ Student stays passive during entry/exit; optionally adds category/description la
 
 ### Student
 
-- View dashboard
-- View attendance history
-- Receive notifications
-- Select today's work category
-- Submit work summary
-- View streaks
-- View statistics
+- Self-register via VNR VJIET Google account, complete minimal profile, and view approval status
+- View dashboard, attendance history, streaks, and statistics
+- Receive passive notifications
+- Optionally add or edit work category and short description (`<= 500` chars) on own completed sessions
 
-**Cannot**: Scan IDs, access reports, view other students, access administration.
+**Cannot**: Scan IDs, access registration approval queue, access reports, view other students, access administration.
 
 ### Faculty
 
-- Scan student barcodes
-- Record entry / record exit
-- View live occupancy
-- Search students
-- View reports
-- View analytics
+- Scan student barcodes (entry / exit)
+- Review, approve, and reject pending student registrations
+- View live occupancy, search students, view session history and reports
 
-**Cannot**: Modify historical attendance directly, access admin configuration unless granted.
+**Cannot**: Suspend/reinstate accounts, manage faculty or categories, archive/override sessions, access admin activity logs.
 
 ### Admin
 
-- Manage users
-- Manage faculty
-- Manage categories
-- Manage workspace settings
-- View global analytics
-- Configure the system
+- Everything Faculty can do (including backup scanning and registration approvals)
+- Suspend/reinstate accounts, manage faculty and categories
+- Archive/override sessions, view global analytics and activity logs
 
 ---
 
@@ -127,41 +120,53 @@ Single monorepo with `frontend/` (React 18 + TypeScript + Vite PWA), `backend/` 
 
 ---
 
-## API Endpoints (Implemented — Production MVP 1)
+## API Endpoints (V1 — Phases 0–4 Implemented & Tested)
 
-All endpoints are mounted under `/api` prefix. All **43 endpoints** are consumed by the frontend UI — 100% alignment.
+All endpoints are mounted under `/api` prefix.
 
-### Auth
-| Method | Endpoint | Auth | Role | Frontend |
-|--------|----------|------|------|----------|
-| POST | `/api/auth/google` | Rate limited | All | Login page — "Continue with Google" (verifies Google ID token, domain-gated `@vnrvjiet.in`) |
+### Auth & Onboarding
+| Method | Endpoint | Auth | Role | Notes |
+|--------|----------|------|------|-------|
+| POST | `/api/auth/google` | `authLimiter` | All | Server-side RS256 JWKS verification, domain allowlist, `STUDENT_ROLL_REGEX` for new students |
+| GET | `/api/auth/onboarding/status` | Bearer (`onboarding`/`app`) | Student | Current onboarding status |
+| POST | `/api/auth/onboarding` | Bearer (`onboarding`/`app`) | Student | Submit/edit minimal profile (`name`, `branch`, `section`, `academicYear` 1–4) |
 | GET | `/api/auth/me` | Bearer | All | Session restore on page load |
-| POST | `/api/auth/logout` | Bearer | All | Layout logout button |
+| POST | `/api/auth/logout` | Bearer | All | Logout |
+
+### Registration Approvals (Phase 0)
+| Method | Endpoint | Auth | Role | Notes |
+|--------|----------|------|------|-------|
+| GET | `/api/registrations` | Bearer | Admin/Faculty | Paginated queue filtered by status |
+| PATCH | `/api/registrations/:userId/approve` | Bearer | Admin/Faculty | Transactional `FOR UPDATE` + `409` conflict guard |
+| PATCH | `/api/registrations/:userId/reject` | Bearer | Admin/Faculty | Requires rejection reason; downgrades linked enrolled student to `invited` |
+| PATCH | `/api/registrations/:userId/suspend` | Bearer | Admin | Suspends account |
+| PATCH | `/api/registrations/:userId/reinstate` | Bearer | Admin | Reinstates to `active` or `profile_incomplete` |
 
 ### Scan
-| Method | Endpoint | Auth | Role | Frontend |
-|--------|----------|------|------|----------|
-| POST | `/api/scan` | Bearer | Faculty/Admin | Scanner page |
+| Method | Endpoint | Auth | Role | Notes |
+|--------|----------|------|------|-------|
+| POST | `/api/scan` | Bearer + `userScanLimiter` | Faculty/Admin | Canonical `UPPER(TRIM(roll))`, `clientEventId` UUID idempotency, optional `action: 'entry' \| 'exit'`, direct `active → completed` |
 
 ### Sessions
-| Method | Endpoint | Auth | Role | Frontend |
-|--------|----------|------|------|----------|
-| GET | `/api/sessions` | Bearer | All | Sessions page (all) / Student dashboard (filtered) |
-| GET | `/api/sessions/:id` | Bearer | All | Session detail page |
-| GET | `/api/sessions/active/:studentId` | Bearer | All | Student dashboard current session |
-| GET | `/api/sessions/stats/:studentId` | Bearer | All | Student dashboard — stats cards |
+| Method | Endpoint | Auth | Role | Notes |
+|--------|----------|------|------|-------|
+| GET | `/api/sessions` | Bearer | All | Paginated list with status, `studentId` (strict validation), `dateFrom`, inclusive `dateTo` |
+| GET | `/api/sessions/:id` | Bearer | All | Session detail |
+| GET | `/api/sessions/active/:studentId` | Bearer | All | Current active session |
+| GET | `/api/sessions/stats/:studentId` | Bearer | All | Stats (`verifiedSessions`, `unverifiedSessionCount`, excludes `exit_time IS NULL` from durations) |
 | GET | `/api/sessions/live` | Bearer | All | Live occupancy count + students |
-| GET | `/api/sessions/stats/live` | Bearer | Admin/Faculty | Live occupancy (separate route) |
-| POST | `/api/sessions` | Bearer | Faculty/Admin | (reserved for manual creation) |
-| PATCH | `/api/sessions/:id/start` | Bearer | Faculty/Admin | (reserved) |
-| PATCH | `/api/sessions/:id/exit` | Bearer | Faculty/Admin | (reserved) |
-| PATCH | `/api/sessions/:id/manual-exit` | Bearer | Faculty/Admin | Scanner force-exit dialog |
-| PATCH | `/api/sessions/:id/complete` | Bearer | Faculty/Admin/Student* | Sessions page + Session detail page (student own sessions) |
-| PATCH | `/api/sessions/:id/archive` | Bearer | Admin | Sessions page — archive button |
-| POST | `/api/sessions/:id/review` | Bearer | Admin/Faculty | Faculty review (approve/reject) |
-| PATCH | `/api/sessions/:id/override` | Bearer | Admin | Sessions page — override button |
+| GET | `/api/sessions/stats/live` | Bearer | Admin/Faculty | Live occupancy |
+| POST | `/api/sessions` | Bearer | Faculty/Admin | Manual session creation (starts `active`) |
+| PATCH | `/api/sessions/:id/manual-exit` | Bearer | Faculty/Admin | Transitions `active → completed` directly |
+| PATCH | `/api/sessions/:id/enrichment` | Bearer | Student*/Faculty/Admin | Optional `categoryId` & `summary` (`<= 500` chars) on `completed` sessions |
+| PATCH | `/api/sessions/:id/archive` | Bearer | Admin | Archive session |
+| PATCH | `/api/sessions/:id/override` | Bearer | Admin | Override session |
+| PATCH | `/api/sessions/:id/exit` | Bearer | — | **Deprecated (`410 GONE`)** |
+| PATCH | `/api/sessions/:id/complete` | Bearer | — | **Deprecated (`410 GONE`)** |
+| POST | `/api/sessions/:id/review` | Bearer | — | **Deprecated (`410 GONE`)** |
+| PATCH | `/api/sessions/:id/category` | Bearer | — | **Deprecated (`410 GONE`)** |
 
-*Students can only complete their own sessions (ownership check via `requireOwnership`).
+*Students can only enrich their own completed sessions (ownership check inside transaction).*
 
 ### Students
 | Method | Endpoint | Auth | Role | Frontend |
@@ -346,11 +351,11 @@ CREATE TABLE activation_otps (
 
 1. **Single PWA** — Both student and faculty interfaces coexist in one React app, role-routed.
 2. **Barcode/QR scanning** — Faculty scans student barcode/QR to record entry/exit (reuses existing html5-qrcode).
-3. **Session state machine** — WorkspaceSession transitions: pending → active → completed. Each transition is a distinct API call with authorization checks.
+3. **Session state machine** — V1 `WorkspaceSession` lifecycle: `active → completed` (with `archived` remaining Admin-only). Optional post-completion enrichment (`category_id`, `summary`) never blocks attendance.
 4. **No meal concepts** — All hostel/meal terminology removed. Replaced by work categories and workspace sessions.
-5. **Duplicate scan prevention** — Prevent double entry (no active session) and double exit (no open session). Validate at API level.
-6. **Offline-first** — Faculty app caches student roster and can queue scans for sync.
-7. **Notification system** — Notifications are auto-created server-side on entry/exit/complete/archive via `createNotification()`. Students poll for unread count every 30s and view full history in the notification center.
+5. **Duplicate scan prevention & concurrency** — Single active session enforced by partial unique index `idx_sessions_one_active_per_student`, `pg_advisory_xact_lock`, and actor-scoped `scan_idempotency_keys` (composite PK `(actor_id, client_event_id)` + SHA-256 `request_fingerprint`).
+6. **Online-only V1 scanning** — Offline scan sync is explicitly deferred out of V1; the scanner surfaces an explicit reactive offline notice.
+7. **Key Phase 0–1 schema additions** — `users.status` expanded CHECK (`profile_incomplete`, `pending_approval`, `invited`, `active`, `rejected`, `suspended`, `deactivated`) plus `approved_by`, `approved_at`, `rejected_by`, `rejected_at`, `rejection_reason`; `students.academic_year` (1–4) and `profile_completed_at`; `workspace_sessions.closed_at` (preserves `exit_time = NULL` on auto-close); `scan_idempotency_keys`; normalized unique indexes (`idx_users_email_lower`, `idx_students_roll_upper`, `idx_students_email_lower`).
 
 8. **IDOR protection** — `requireOwnStudentResource` middleware resolves the calling user's student record via `JOIN students s ON s.email = u.email` and rejects if the resource `studentId`/`id` param does not match. Applied to all student-scoped endpoints.
 10. **Race condition prevention** — Session state transitions use `SELECT ... FOR UPDATE` row-level locking inside transactions. The UPDATE checks `rowCount === 0` to detect concurrent modifications and returns a `RACE_CONDITION` error.

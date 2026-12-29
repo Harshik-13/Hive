@@ -12,7 +12,7 @@
 
 If you discover a security vulnerability, **do not open a public GitHub issue**.
 
-Instead, report it privately by emailing the project maintainer or opening a [GitHub Security Advisory](https://github.com/<org>/<repo>/security/advisories).
+Instead, report it privately by emailing the project maintainer or opening a [GitHub Security Advisory](https://github.com/Harshik-13/Hive/security/advisories).
 
 ### What to include
 
