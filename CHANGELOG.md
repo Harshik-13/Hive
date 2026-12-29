@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Repo Cleanup
+- Removed superseded `ui_sketches/` (6 old static HTML mockups) and `AUTH_MIGRATION_GOOGLE_OAUTH.md` (completed legacy-to-OAuth migration blueprint, superseded by Phase 0 and `docs/V1_REDESIGN_PLAN.md`).
+
 ### Phase 0 CodeRabbit Fixes
 - **Fail-closed token scope** (`backend/src/middleware/auth.ts`): tokens without a recognized `scope` (`'app'` or `'onboarding'`) are now rejected with `401 INVALID_TOKEN` (prevents pre-change student tokens from bypassing pilot approval).
 - **Reject blocks scanning** (`backend/src/routes/registrations.ts`): rejecting a pending registration also downgrades any linked `'enrolled'` student row to `'invited'` inside the same transaction.

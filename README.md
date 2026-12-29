@@ -139,7 +139,8 @@ npm test    # 177 tests across 13 test suites
 | `DESIGN.md` | Design system tokens, components, and rules |
 | `PRINCIPLES.md` | Engineering principles and security |
 | `AGENTS.md` | Conventions for AI agents |
-| `AUTH_MIGRATION_GOOGLE_OAUTH.md` | Google OAuth migration blueprint (phases, test plan) |
+| `docs/V1_REDESIGN_PLAN.md` | Hive V1 redesign & phased implementation plan |
+| `docs/STATE.md` | Live project status (evidence-based) |
 | `CHANGELOG.md` | Version history and notable changes |
 
 ---
