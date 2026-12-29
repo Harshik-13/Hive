@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Strict Full-Stack Audit & Fixes (Backend, Frontend, PWA)
+- **Eliminated remaining unsafe pool-level transactions** (`backend/src/services/profile.ts`, `backend/src/services/student.ts`):
+  - Migrated `updateProfile`, `createStudent`, `suspendStudent`, and `departStudent` from `db.query('BEGIN'/'COMMIT'/'ROLLBACK')` to `withTransaction(PoolClient)` with row locking (`FOR UPDATE`) and atomic `logAuditTx`.
+  - Fixed normalized uniqueness checks in `createStudent` (`UPPER(TRIM(roll))`, `LOWER(TRIM(email))`).
+- **Removed remaining V0 backend leftovers** (`profile.ts`, `routes/profile.ts`, `student.ts`, `category.ts`, `dashboard.ts`, `notification.ts`, `push.ts`):
+  - Removed `hostel` read/write from profile service & route (eliminating dynamic SQL interpolation too).
+  - Removed `'created'` and `'awaiting_summary'` from active-session checks in `student.ts`, `category.ts`, and `dashboard.ts`.
+  - Removed dead `summary_required` branches in `notification.ts` and `push.ts`; fixed push URLs (`/` instead of non-existent `/dashboard`) and icons (`/icon-192.png`).
+- **Frontend & PWA responsiveness fixes** (`frontend/index.html`, `frontend/src/styles/global.css`, `frontend/src/pages/PrivacyPolicy.tsx`, `frontend/src/services/apiService.ts`):
+  - Added `viewport-fit=cover` so `env(safe-area-inset-bottom)` applies on notched mobile PWAs.
+  - Made mobile `.hive-bottom-nav` horizontally scrollable (`min-width: 58px`, `white-space: nowrap`, hidden scrollbar) so 6–7 tab bars do not crush labels on narrow screens.
+  - Removed `hostel` from `PrivacyPolicy.tsx` and `apiService.ts`.
+- **Verification**: `BE_BUILD=0`, `BE_TEST=0` (15/15 files, 192/192 passed), `FE_BUILD=0`, `FE_TEST=0` (3/3 files, 15/15 passed). Only `pg-adapter.ts` calls `BEGIN`/`COMMIT`/`ROLLBACK`.
+
 ### Complete Studio Logbook Redesign Pass (Stitch Parity)
 - **Exact Stitch tokens & shell** (`frontend/src/styles/global.css`, `frontend/src/components/common/Layout.tsx`):
   - Matched Stitch `tailwind.config.js` tokens: `#f7f7f5` warm canvas, `#f2f2ef` sidebar rail (`248px` on desktop), `#f0f0ec` raised active nav state, `#171717` ink, `#1d4ed8` Decision Blue, `rgba(23,23,23,0.08)` hairlines, `Inter` + `JetBrains Mono`, flat buttons (`6px` radius).

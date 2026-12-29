@@ -188,8 +188,8 @@ export function buildNotificationPayload(type: string, message: string, sessionI
   const basePayload: PushPayload = {
     title: 'Hive',
     body: message,
-    icon: '/favicon.svg',
-    badge: '/favicon.svg',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
     tag: type,
     data: {
       type,
@@ -197,14 +197,14 @@ export function buildNotificationPayload(type: string, message: string, sessionI
       url: actionUrl || '/',
       timestamp: Date.now(),
     },
-    requireInteraction: type === 'reminder' || type === 'summary_required',
+    requireInteraction: type === 'reminder',
     actions: [],
   };
 
   switch (type) {
     case 'entry':
       basePayload.title = 'Entry Recorded';
-      basePayload.data.url = actionUrl || '/dashboard';
+      basePayload.data.url = actionUrl || '/';
       break;
     case 'exit':
       basePayload.title = 'Exit Recorded';
@@ -213,28 +213,23 @@ export function buildNotificationPayload(type: string, message: string, sessionI
     case 'reminder':
       basePayload.title = 'Reminder';
       basePayload.requireInteraction = true;
-      basePayload.data.url = actionUrl || '/dashboard';
+      basePayload.data.url = actionUrl || '/';
       break;
     case 'completed':
     case 'auto_completed':
       basePayload.title = 'Session Completed';
-      basePayload.data.url = actionUrl || '/dashboard';
+      basePayload.data.url = actionUrl || '/';
       break;
     case 'status_change':
       basePayload.title = 'Session Status Update';
-      basePayload.data.url = actionUrl || '/dashboard';
+      basePayload.data.url = actionUrl || '/';
       break;
     case 'broadcast':
       basePayload.title = 'Announcement';
       basePayload.data.url = actionUrl || '/notifications';
       break;
-    case 'summary_required':
-      basePayload.title = 'Summary Required';
-      basePayload.requireInteraction = true;
-      basePayload.data.url = actionUrl || `/sessions/${sessionId}`;
-      break;
     default:
-      basePayload.data.url = actionUrl || '/dashboard';
+      basePayload.data.url = actionUrl || '/';
   }
 
   return basePayload;

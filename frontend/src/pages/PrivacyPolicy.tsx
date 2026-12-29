@@ -24,7 +24,7 @@ export default function PrivacyPolicy() {
         </div>
         <div style={{ marginTop: 20 }}>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 700, margin: '0 0 7px' }}>Information we use</h3>
-          <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.65, margin: 0 }}>Your profile details (name, roll number, branch, section, hostel), your session activity (category, entry time, duration, work summaries), and your attendance history.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--ink-soft)', lineHeight: 1.65, margin: 0 }}>Your profile details (name, roll number, branch, section, academic year), your session activity (entry time, exit time, optional category and description), and your attendance history.</p>
         </div>
         <div style={{ marginTop: 20 }}>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 700, margin: '0 0 7px' }}>How we use it</h3>

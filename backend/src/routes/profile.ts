@@ -28,10 +28,9 @@ router.get('/profile', requireAuth, async (req: Request, res: Response, next: Ne
 
 router.patch('/profile', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { name, hostel, branch, section } = req.body;
-    const updates: { name?: string; hostel?: string | null; branch?: string | null; section?: string | null } = {};
+    const { name, branch, section } = req.body;
+    const updates: { name?: string; branch?: string | null; section?: string | null } = {};
     if (name !== undefined) updates.name = name;
-    if (hostel !== undefined) updates.hostel = hostel;
     if (branch !== undefined) updates.branch = branch;
     if (section !== undefined) updates.section = section;
     const profile = await updateProfile(req.user!.userId, updates, req.user!.userId, req.ip as string);

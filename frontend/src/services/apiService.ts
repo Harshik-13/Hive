@@ -42,7 +42,6 @@ export interface SessionWithDetails extends WorkspaceSession {
   studentRoll?: string;
   categoryName?: string | null;
   closedAt?: string | null;
-  hostel?: string;
   machineName?: string;
   reviewStatus?: string;
   reviewFeedback?: string;
@@ -361,7 +360,6 @@ export const profileApi = {
 
   async update(data: {
     name?: string;
-    hostel?: string | null;
     branch?: string | null;
     section?: string | null;
   }): Promise<Data<ProfileData>> {

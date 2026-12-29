@@ -1,6 +1,6 @@
-import { getDb } from '../db';
+import { getDb, withTransaction } from '../db';
 import { NotFoundError, ConflictError } from '../utils/errors';
-import { logAudit } from './audit';
+import { logAudit, logAuditTx } from './audit';
 import { createNotification } from './notification';
 import { config } from '../config';
 
@@ -121,29 +121,40 @@ export async function adminSearchStudents(searchTerm: string) {
 }
 
 export async function createStudent(roll: string, name: string, actorId: number, ip?: string, branch?: string, section?: string) {
-  const db = getDb();
-  const email = `${roll.toLowerCase()}${config.students.emailDomain}`;
+  const normalizedRoll = roll.trim().toUpperCase();
+  const email = `${normalizedRoll.toLowerCase()}${config.students.emailDomain}`;
 
-  await db.query('BEGIN');
-  let rolledBack = false;
-  try {
-    const dupResult = await db.query('SELECT id FROM students WHERE roll = $1', [roll]);
-    if (dupResult.rows.length > 0) { await db.query('ROLLBACK'); rolledBack = true; throw new ConflictError('DUPLICATE_ROLL', `Student with roll '${roll}' already exists`); }
+  const id = await withTransaction(async (client) => {
+    const dupResult = await client.query('SELECT id FROM students WHERE UPPER(TRIM(roll)) = UPPER(TRIM($1))', [normalizedRoll]);
+    if (dupResult.rows.length > 0) {
+      throw new ConflictError('DUPLICATE_ROLL', `Student with roll '${normalizedRoll}' already exists`);
+    }
 
-    const dupEmailResult = await db.query('SELECT id FROM students WHERE email = $1', [email]);
-    if (dupEmailResult.rows.length > 0) { await db.query('ROLLBACK'); rolledBack = true; throw new ConflictError('DUPLICATE_EMAIL', `Student with email '${email}' already exists`); }
+    const dupEmailResult = await client.query('SELECT id FROM students WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))', [email]);
+    if (dupEmailResult.rows.length > 0) {
+      throw new ConflictError('DUPLICATE_EMAIL', `Student with email '${email}' already exists`);
+    }
 
-    const insertResult = await db.query("INSERT INTO students (roll, name, email, branch, section, status) VALUES ($1, $2, $3, $4, $5, 'invited') RETURNING id", [roll, name, email, branch || null, section || null]);
-    const id = insertResult.rows[0].id as number;
-    await db.query('COMMIT');
+    const insertResult = await client.query(
+      "INSERT INTO students (roll, name, email, branch, section, status) VALUES ($1, $2, $3, $4, $5, 'invited') RETURNING id",
+      [normalizedRoll, name, email, branch || null, section || null]
+    );
+    const createdId = insertResult.rows[0].id as number;
 
-    logAudit({ actorType: 'admin', actorId, action: 'STUDENT_CREATED', entityType: 'STUDENT', entityId: id, details: { roll, name, email, branch, section }, ipAddress: ip });
+    await logAuditTx(client, {
+      actorType: 'admin',
+      actorId,
+      action: 'STUDENT_CREATED',
+      entityType: 'STUDENT',
+      entityId: createdId,
+      details: { roll: normalizedRoll, name, email, branch, section },
+      ipAddress: ip,
+    });
 
-    return await getStudent(id);
-  } catch (err) {
-    if (!rolledBack) { try { await db.query('ROLLBACK'); } catch { /* ignore */ } }
-    throw err;
-  }
+    return createdId;
+  });
+
+  return await getStudent(id);
 }
 
 export async function updateStudent(id: number, name: string, actorId: number, ip?: string, branch?: string, section?: string) {
@@ -164,55 +175,63 @@ export async function updateStudent(id: number, name: string, actorId: number, i
 }
 
 export async function suspendStudent(id: number, actorId: number, ip?: string) {
-  const db = getDb();
-  const existing = await getStudent(id);
-  if (existing.status !== 'enrolled') {
-    throw new ConflictError('INVALID_STATUS', 'Only enrolled students can be suspended');
-  }
+  await withTransaction(async (client) => {
+    const stuRes = await client.query('SELECT id, status FROM students WHERE id = $1 FOR UPDATE', [id]);
+    if (stuRes.rows.length === 0) throw new NotFoundError('Student');
+    const existingStatus = (stuRes.rows[0] as { status: string }).status;
+    if (existingStatus !== 'enrolled') {
+      throw new ConflictError('INVALID_STATUS', 'Only enrolled students can be suspended');
+    }
 
-  await db.query('BEGIN');
-  let rolledBack = false;
-  try {
-    const activeResult = await db.query("SELECT id FROM workspace_sessions WHERE student_id = $1 AND status IN ('created', 'active', 'awaiting_summary')", [id]);
-    if (activeResult.rows.length > 0) { await db.query('ROLLBACK'); rolledBack = true; throw new ConflictError('HAS_ACTIVE_SESSIONS', 'Cannot suspend student with active sessions'); }
+    const activeResult = await client.query("SELECT id FROM workspace_sessions WHERE student_id = $1 AND status = 'active'", [id]);
+    if (activeResult.rows.length > 0) {
+      throw new ConflictError('HAS_ACTIVE_SESSIONS', 'Cannot suspend student with active sessions');
+    }
 
-    await db.query("UPDATE students SET status = 'suspended' WHERE id = $1", [id]);
-    await db.query('COMMIT');
+    await client.query("UPDATE students SET status = 'suspended' WHERE id = $1", [id]);
+    await logAuditTx(client, {
+      actorType: 'admin',
+      actorId,
+      action: 'STUDENT_SUSPENDED',
+      entityType: 'STUDENT',
+      entityId: id,
+      details: { previousStatus: existingStatus },
+      ipAddress: ip,
+    });
+  });
 
-    logAudit({ actorType: 'admin', actorId, action: 'STUDENT_SUSPENDED', entityType: 'STUDENT', entityId: id, details: { previousStatus: existing.status }, ipAddress: ip });
-    createNotification(id, null, 'status_change', 'Your account has been suspended. Please contact admin.');
-
-    return await getStudent(id);
-  } catch (err) {
-    if (!rolledBack) { try { await db.query('ROLLBACK'); } catch { /* ignore */ } }
-    throw err;
-  }
+  Promise.resolve(createNotification(id, null, 'status_change', 'Your account has been suspended. Please contact admin.')).catch(() => {});
+  return await getStudent(id);
 }
 
 export async function departStudent(id: number, actorId: number, ip?: string) {
-  const db = getDb();
-  const existing = await getStudent(id);
-  if (existing.status === 'departed') {
-    throw new ConflictError('ALREADY_DEPARTED', 'Student has already departed');
-  }
+  await withTransaction(async (client) => {
+    const stuRes = await client.query('SELECT id, status FROM students WHERE id = $1 FOR UPDATE', [id]);
+    if (stuRes.rows.length === 0) throw new NotFoundError('Student');
+    const existingStatus = (stuRes.rows[0] as { status: string }).status;
+    if (existingStatus === 'departed') {
+      throw new ConflictError('ALREADY_DEPARTED', 'Student has already departed');
+    }
 
-  await db.query('BEGIN');
-  let rolledBack = false;
-  try {
-    const activeResult = await db.query("SELECT id FROM workspace_sessions WHERE student_id = $1 AND status IN ('created', 'active', 'awaiting_summary')", [id]);
-    if (activeResult.rows.length > 0) { await db.query('ROLLBACK'); rolledBack = true; throw new ConflictError('HAS_ACTIVE_SESSIONS', 'Cannot depart student with active sessions'); }
+    const activeResult = await client.query("SELECT id FROM workspace_sessions WHERE student_id = $1 AND status = 'active'", [id]);
+    if (activeResult.rows.length > 0) {
+      throw new ConflictError('HAS_ACTIVE_SESSIONS', 'Cannot depart student with active sessions');
+    }
 
-    await db.query("UPDATE students SET status = 'departed' WHERE id = $1", [id]);
-    await db.query('COMMIT');
+    await client.query("UPDATE students SET status = 'departed' WHERE id = $1", [id]);
+    await logAuditTx(client, {
+      actorType: 'admin',
+      actorId,
+      action: 'STUDENT_DEPARTED',
+      entityType: 'STUDENT',
+      entityId: id,
+      details: { previousStatus: existingStatus },
+      ipAddress: ip,
+    });
+  });
 
-    logAudit({ actorType: 'admin', actorId, action: 'STUDENT_DEPARTED', entityType: 'STUDENT', entityId: id, details: { previousStatus: existing.status }, ipAddress: ip });
-    createNotification(id, null, 'status_change', 'You have been marked as departed. Your account is no longer active.');
-
-    return await getStudent(id);
-  } catch (err) {
-    if (!rolledBack) { try { await db.query('ROLLBACK'); } catch { /* ignore */ } }
-    throw err;
-  }
+  Promise.resolve(createNotification(id, null, 'status_change', 'You have been marked as departed. Your account is no longer active.')).catch(() => {});
+  return await getStudent(id);
 }
 
 export async function resolveStudentId(userId: number): Promise<number | null> {

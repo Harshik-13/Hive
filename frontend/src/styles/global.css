@@ -256,28 +256,34 @@ textarea:focus-visible,
 }
 .hive-scroll::-webkit-scrollbar { display: none; }
 
-/* ── Bottom Navigation ── */
+/* ── Bottom Navigation (scrollable for 6-7 tabs on narrow phones, safe-area aware) ── */
 .hive-bottom-nav {
   display: flex;
   flex-shrink: 0;
   border-top: 1px solid var(--line);
   background: var(--surface);
-  padding: 9px 6px calc(9px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.hive-bottom-nav::-webkit-scrollbar { display: none; }
 
 .hive-nav-btn {
-  flex: 1;
+  flex: 1 0 auto;
+  min-width: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 6px 2px;
+  padding: 6px 6px;
   color: var(--ink-faint);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
   text-decoration: none;
 }
 

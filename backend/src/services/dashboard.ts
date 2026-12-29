@@ -30,8 +30,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const activeFaculty = await count("SELECT COUNT(*) as count FROM users WHERE role_id = 'faculty' AND status = 'active'");
   const invitedFaculty = await count("SELECT COUNT(*) as count FROM users WHERE role_id = 'faculty' AND status = 'invited'");
   const activeCategories = await count("SELECT COUNT(*) as count FROM categories WHERE status = 'active'");
-  const activeSessions = await count("SELECT COUNT(*) as count FROM workspace_sessions WHERE status IN ('created', 'active')");
-  const awaitingSummary = await count("SELECT COUNT(*) as count FROM workspace_sessions WHERE status = 'awaiting_summary'");
+  const activeSessions = await count("SELECT COUNT(*) as count FROM workspace_sessions WHERE status = 'active'");
+  const awaitingSummary = 0;
   const todaySessions = await count('SELECT COUNT(*) as count FROM workspace_sessions WHERE entry_time::date = $1::date', [today]);
   const recentLogs = await count('SELECT COUNT(*) as count FROM activity_logs WHERE created_at::date = $1::date', [today]);
 

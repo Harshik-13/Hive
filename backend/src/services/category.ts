@@ -75,7 +75,7 @@ export async function getCategoryUsage(id: number): Promise<{ usageCount: number
   const countResult = await db.query('SELECT COUNT(*) as count FROM workspace_sessions WHERE category_id = $1', [id]);
   const usageCount = parseInt(countResult.rows[0].count, 10);
 
-  const activeResult = await db.query("SELECT COUNT(*) as count FROM workspace_sessions WHERE category_id = $1 AND status IN ('created', 'active', 'awaiting_summary')", [id]);
+  const activeResult = await db.query("SELECT COUNT(*) as count FROM workspace_sessions WHERE category_id = $1 AND status = 'active'", [id]);
   const activeSessions = parseInt(activeResult.rows[0].count, 10);
 
   let deletionAllowed = true;

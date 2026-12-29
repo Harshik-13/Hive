@@ -31,21 +31,16 @@ export async function createNotification(studentId: number, sessionId: number | 
   if (sessionId) {
     switch (type) {
       case 'entry':
-        actionUrl = '/dashboard';
-        break;
-      case 'exit':
-      case 'summary_required':
-        actionUrl = `/sessions/${sessionId}`;
-        break;
       case 'completed':
       case 'auto_completed':
-        actionUrl = '/dashboard';
-        break;
       case 'reminder':
-        actionUrl = '/dashboard';
+        actionUrl = '/';
+        break;
+      case 'exit':
+        actionUrl = `/sessions/${sessionId}`;
         break;
       default:
-        actionUrl = '/dashboard';
+        actionUrl = '/';
     }
   }
 

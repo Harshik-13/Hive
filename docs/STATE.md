@@ -16,7 +16,8 @@ Last updated: 2026-12-29
 | Phase 4 live desktop/mobile E2E | `NOT VERIFIED` | Not yet run — holding after push |
 | PWA blockers (`sw.js` TS syntax fix, network-first nav, cross-origin skip, PNG/maskable/iOS icons) | `TESTED` | `node --check frontend/public/sw.js` (`0`), `ICONS_OK`, `FE_BUILD=0`; live install/push `NOT VERIFIED` until HTTPS deploy |
 | Stitch Studio Logbook redesign (`global.css`, `Layout`, `Login`, `Onboarding`, `PendingApproval`, `Registrations`, `StudentDashboard`, `StudentStats`, `AttendanceHistory`, `FacultyDashboard`, `AdminDashboard`, `FacultyReports`) | `TESTED` | `FE_BUILD=0`, `FE_TEST=0` — 3/3 files, 15/15 passed; zero legacy purple/gold hexes remaining |
-| Backend build (`tsc`) | `TESTED` | Passed (`BE_BUILD=0`) |
+| Strict full-stack audit fixes (`withTransaction` in `profile.ts`/`student.ts`, V0 cleanup, PWA `viewport-fit=cover` + scrollable mobile nav) | `TESTED` | `BE_BUILD=0`, `BE_TEST=0` (15/15, 192/192), `FE_BUILD=0`, `FE_TEST=0` (3/3, 15/15); only `pg-adapter.ts` issues `BEGIN`/`COMMIT`/`ROLLBACK` |
+| Local DB `workspace` cleanup | `BLOCKED` | Awaiting user approval before deleting 2,194 legacy `2507*` rows + 4 test/demo student rows (`DEMO001`, `ADMIN.GOOGLE`, `FACULTY.GOOGLE`, `STU001`) + 3 legacy password-era users |
 | Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`) |
 | Phase 5 (Render free Docker + external Postgres deployment) | `NOT VERIFIED` | Not started |
 
