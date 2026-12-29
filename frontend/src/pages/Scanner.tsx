@@ -67,8 +67,10 @@ export default function Scanner() {
     e.preventDefault();
     const cleaned = manualRoll.trim();
     if (!cleaned || isProcessing) return;
-    setManualRoll('');
-    await handleScan(cleaned);
+    const result = await handleScan(cleaned);
+    if (result?.success) {
+      setManualRoll('');
+    }
   };
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function Scanner() {
     <div style={{ maxWidth: 420, margin: '0 auto', paddingBottom: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Segmented mode toggle — exact Stitch layout */}
       <div
-        role="tablist"
+        role="group"
         aria-label="Scan mode"
         style={{
           display: 'grid',
@@ -108,8 +110,7 @@ export default function Scanner() {
             <button
               key={m.key}
               type="button"
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => setMode(m.key)}
               style={{
                 height: 32,

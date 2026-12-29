@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Full V1 CodeRabbit Fixes (4 minor)
+- **Horizontal safe-area insets** (`frontend/src/styles/global.css`): added `env(safe-area-inset-left)` / `env(safe-area-inset-right)` to `.hive-header`, `.hive-scroll`, and `.hive-bottom-nav` to match `viewport-fit=cover` on landscape notched devices.
+- **HTML-only SW navigation caching** (`frontend/public/sw.js`): guarded `/index.html` cache updates with `content-type` containing `text/html` so direct navigation to binary assets (e.g. PNG icons) never replaces the offline app shell.
+- **Scanner manual input & ARIA semantics** (`frontend/src/hooks/useScanner.ts`, `frontend/src/pages/Scanner.tsx`): returned `ScanResult | null` from `handleScan` and cleared `manualRoll` only after a successful scan; replaced `role="tablist"` / `role="tab"` / `aria-selected` on the mode selector with `role="group"` and `aria-pressed`.
+- **Verification**: `SW=0`, `FE_BUILD=0`, `FE_TEST=0` (3/3 files, 15/15 passed).
+
 ### Strict Full-Stack Audit & Fixes (Backend, Frontend, PWA)
 - **Eliminated remaining unsafe pool-level transactions** (`backend/src/services/profile.ts`, `backend/src/services/student.ts`):
   - Migrated `updateProfile`, `createStudent`, `suspendStudent`, and `departStudent` from `db.query('BEGIN'/'COMMIT'/'ROLLBACK')` to `withTransaction(PoolClient)` with row locking (`FOR UPDATE`) and atomic `logAuditTx`.

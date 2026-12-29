@@ -51,7 +51,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
-          if (res.ok) {
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('text/html')) {
             const clone = res.clone();
             caches.open(CACHE).then((c) => c.put('/index.html', clone));
           }

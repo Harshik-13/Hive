@@ -37,22 +37,23 @@ export function useScanner() {
     setState((s) => ({ ...s, mode }));
   }, []);
 
-  const handleScan = useCallback(async (barcode: string, explicitEventId?: string) => {
-    if (processingRef.current) return;
+  const handleScan = useCallback(async (barcode: string, explicitEventId?: string): Promise<ScanResult | null> => {
+    if (processingRef.current) return null;
 
     if (!navigator.onLine) {
+      const offlineResult: ScanResult = {
+        success: false,
+        data: {
+          error: 'OFFLINE',
+          message: 'Offline — connect to the internet to record attendance.',
+        },
+      };
       setState((s) => ({
         ...s,
-        lastResult: {
-          success: false,
-          data: {
-            error: 'OFFLINE',
-            message: 'Offline — connect to the internet to record attendance.',
-          },
-        },
+        lastResult: offlineResult,
         isProcessing: false,
       }));
-      return;
+      return offlineResult;
     }
 
     processingRef.current = true;
@@ -64,6 +65,7 @@ export function useScanner() {
     try {
       const result = await submitScan(barcode, { clientEventId, action: actionHint });
       setState((s) => ({ ...s, lastResult: result, isProcessing: false }));
+      return result;
     } finally {
       processingRef.current = false;
     }
