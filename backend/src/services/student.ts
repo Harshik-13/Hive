@@ -51,18 +51,39 @@ export async function listStudents(page: number, limit: number, status?: string,
 
 export async function getStudent(id: number) {
   const db = getDb();
-  const result = await db.query('SELECT * FROM students WHERE id = $1', [id]);
+  const result = await db.query(
+    `SELECT s.*, EXISTS (SELECT 1 FROM users u WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(s.email)) AND u.google_sub IS NOT NULL) AS onboarded
+     FROM students s WHERE s.id = $1`,
+    [id]
+  );
   if (result.rows.length === 0) throw new NotFoundError('Student');
   return rowToStudent(result.rows[0] as StudentRow);
 }
 
+/**
+ * Canonical lookup: strictly by UPPER(TRIM(roll)) for barcodes (never parseInt -> internal id),
+ * or LOWER(TRIM(email)) when query contains '@'.
+ */
 export async function lookupStudent(query: string) {
   const db = getDb();
-  const byId = parseInt(query, 10);
-  if (!isNaN(byId)) {
-    try { return await getStudent(byId); } catch { /* not found by id, continue */ }
+  const cleaned = query.trim();
+  if (!cleaned) throw new NotFoundError('Student');
+
+  if (cleaned.includes('@')) {
+    const result = await db.query(
+      `SELECT s.*, EXISTS (SELECT 1 FROM users u WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(s.email)) AND u.google_sub IS NOT NULL) AS onboarded
+       FROM students s WHERE LOWER(TRIM(s.email)) = LOWER(TRIM($1))`,
+      [cleaned]
+    );
+    if (result.rows.length === 0) throw new NotFoundError('Student');
+    return rowToStudent(result.rows[0] as StudentRow);
   }
-  const result = await db.query('SELECT * FROM students WHERE roll = $1 OR email = $2', [query, query]);
+
+  const result = await db.query(
+    `SELECT s.*, EXISTS (SELECT 1 FROM users u WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(s.email)) AND u.google_sub IS NOT NULL) AS onboarded
+     FROM students s WHERE UPPER(TRIM(s.roll)) = UPPER(TRIM($1))`,
+    [cleaned]
+  );
   if (result.rows.length === 0) throw new NotFoundError('Student');
   return rowToStudent(result.rows[0] as StudentRow);
 }

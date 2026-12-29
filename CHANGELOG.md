@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 2 — Attendance Engine
+- **Canonical barcode identity** (`backend/src/services/student.ts`, `backend/src/services/scan.ts`): removed `parseInt` internal-ID fallback from `lookupStudent()` and `parseBarcode()`. Barcode lookups match strictly by `UPPER(TRIM(roll))`; `getStudent()` now includes `onboarded`.
+- **V1 scan engine** (`backend/src/services/scan.ts`, `backend/src/routes/scan.ts`):
+  - Runs inside `withTransaction` with `pg_advisory_xact_lock(student.id)`, row locking, and atomic `logAuditTx`.
+  - Exit scan transitions directly `active → completed` (`completion_reason = 'normal'`).
+  - Actor-scoped `clientEventId` idempotency (`scan_idempotency_keys`) with SHA-256 `request_fingerprint` (replays return cached response with `idempotentReplay: true`; payload mismatch returns `409 IDEMPOTENCY_CONFLICT`).
+  - Optional `action?: 'entry' | 'exit'` bypasses Auto-mode-only `2,000ms` glitch suppression and returns `409 ALREADY_ACTIVE` / `409 NO_ACTIVE_SESSION` on conflicting concurrent scans.
+  - Admin allowed as backup scanner alongside Faculty (`requireRole('admin', 'faculty')`); Student denied (`403`).
+  - Passive DB `notifications` dispatched best-effort strictly outside the transaction.
+- **Rate limiter middleware ordering** (`backend/src/middleware/rateLimiter.ts`, `routes/scan.ts`, `routes/sessions.ts`): added `userScanLimiter` and `userAdminLimiter` keyed by `user:${req.user.userId}` and mounted strictly **after** `requireAuth` + `requireRole`.
+- **Session lifecycle & enrichment** (`backend/src/services/session.ts`, `backend/src/routes/sessions.ts`, `backend/src/services/reminder.ts`):
+  - Added `PATCH /api/sessions/:id/enrichment` (own `completed` sessions only, strict whitelist `categoryId`/`summary` max `500` chars, atomic `logAuditTx`).
+  - `manualExitSession` transitions `active → completed` directly with atomic audit.
+  - `autoCompleteSessions()` preserves `exit_time = NULL`, records system closure in `closed_at`, writes `SESSION_AUTO_CLOSED` audit rows, and prunes expired `scan_idempotency_keys` (>24h).
+  - `getStudentStats()` excludes `exit_time IS NULL` from duration totals/averages and returns `unverifiedSessionCount`.
+  - `listSessions()` fixes `dateTo` with exclusive next-day boundary (`< dateTo::date + 1 day`).
+  - Deprecated `/complete`, `/review`, `/exit`, `/category` (`410 GONE`).
+  - Silenced mandatory category/summary reminders in `reminder.ts`.
+  - Validated positive-integer `:id` on all session routes.
+- **Tests**: added `backend/tests/phase2.attendance.integration.test.ts` (6/6 passed).
+- **Verification**: `BE_BUILD=0`; `phase0` (4/4) + `phase1` (5/5) + `phase2` (6/6) = **15/15 passed**.
+
 ### Phase 1 — Database Integrity & Transaction Foundation
 - **DB URL password redaction** (`backend/src/index.ts`): startup log now outputs only `protocol//host/database`, never credentials.
 - **Schema integrity & migration** (`backend/src/db/migrate.ts`):

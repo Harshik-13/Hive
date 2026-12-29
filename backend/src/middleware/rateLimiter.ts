@@ -21,12 +21,17 @@ setInterval(() => {
   }
 }, FIVE_MINUTES);
 
-export function createRateLimiter(name: string, maxRequests: number, windowMs: number) {
+export function createRateLimiter(
+  name: string,
+  maxRequests: number,
+  windowMs: number,
+  keyFn: (req: Request) => string = (req) => req.ip ?? 'unknown'
+) {
   const store = new Map<string, RateLimitEntry>();
   stores.set(name, store);
 
   return function rateLimiter(req: Request, res: Response, next: NextFunction): void {
-    const key = req.ip ?? 'unknown';
+    const key = keyFn(req);
     const now = Date.now();
     let entry = store.get(key);
 
@@ -53,7 +58,11 @@ export function createRateLimiter(name: string, maxRequests: number, windowMs: n
   };
 }
 
+const byUserOrIp = (req: Request) => (req.user?.userId ? `user:${req.user.userId}` : `ip:${req.ip ?? 'unknown'}`);
+
 export const globalLimiter = createRateLimiter('global', config.rateLimit.maxRequests, config.rateLimit.windowMs);
 export const scanLimiter = createRateLimiter('scan', 30, 60000);
+export const userScanLimiter = createRateLimiter('userScan', 60, 60000, byUserOrIp);
 export const adminLimiter = createRateLimiter('admin', 30, 60000);
+export const userAdminLimiter = createRateLimiter('userAdmin', 60, 60000, byUserOrIp);
 export const authLimiter = createRateLimiter('auth', config.rateLimit.authMax, 60000);
