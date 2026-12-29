@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState, useCallback, type FormEvent } from 'react';
 
 interface CameraScannerProps {
-  onScan: (barcode: string) => void;
+  onScan: (barcode: string, clientEventId?: string) => void;
   onError?: (error: string) => void;
   enabled: boolean;
+}
+
+const ABSENCE_REARM_MS = 1200;
+
+function generateEventId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export default function CameraScanner({ onScan, onError, enabled }: CameraScannerProps) {
@@ -71,19 +80,25 @@ export default function CameraScanner({ onScan, onError, enabled }: CameraScanne
       const scanner = new Html5Qrcode(scannerId);
 
       const qrCodeSuccessCallback = (decodedText: string) => {
-        if (decodedText === lastScanRef.current) return;
-        lastScanRef.current = decodedText;
-        onScanRef.current(decodedText);
+        const cleaned = decodedText.trim();
+        if (!cleaned) return;
 
-        scanner.pause();
-        setStatus('paused');
+        // Reset absence re-arm timer whenever the same barcode is still visible
+        if (cleaned === lastScanRef.current) {
+          if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
+          scanTimeoutRef.current = setTimeout(() => {
+            lastScanRef.current = '';
+          }, ABSENCE_REARM_MS);
+          return;
+        }
+
+        lastScanRef.current = cleaned;
+        onScanRef.current(cleaned, generateEventId());
 
         if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
         scanTimeoutRef.current = setTimeout(() => {
           lastScanRef.current = '';
-          scanner.resume();
-          if (mountedRef.current) setStatus('scanning');
-        }, 2000);
+        }, ABSENCE_REARM_MS);
       };
 
       const config = {

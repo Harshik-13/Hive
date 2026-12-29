@@ -1,63 +1,68 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { submitScan, enqueueScan, processQueue, getQueueSize, type ScanResult } from '../services';
+import { useState, useCallback, useRef } from 'react';
+import { submitScan, type ScanResult, type ScanActionHint } from '../services/scanService';
+
+export type ScanMode = 'auto' | ScanActionHint;
 
 export interface ScannerState {
   lastResult: ScanResult | null;
-  queueSize: number;
   isProcessing: boolean;
+  mode: ScanMode;
+}
+
+function makeEventId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `evt_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function useScanner() {
-  const [state, setState] = useState<ScannerState>({ lastResult: null, queueSize: 0, isProcessing: false });
+  const [state, setState] = useState<ScannerState>({
+    lastResult: null,
+    isProcessing: false,
+    mode: 'auto',
+  });
   const processingRef = useRef(false);
 
-  const handleScan = useCallback(async (barcode: string) => {
+  const setMode = useCallback((mode: ScanMode) => {
+    setState((s) => ({ ...s, mode }));
+  }, []);
+
+  const handleScan = useCallback(async (barcode: string, explicitEventId?: string) => {
     if (processingRef.current) return;
-    processingRef.current = true;
-    setState(s => ({ ...s, isProcessing: true }));
 
     if (!navigator.onLine) {
-      await enqueueScan(barcode);
-      const size = await getQueueSize();
-      setState({ lastResult: { success: false, data: { error: 'QUEUED_FOR_SYNC', message: 'Scan queued — will sync automatically when you are back online' } }, queueSize: size, isProcessing: false });
-      processingRef.current = false;
+      setState((s) => ({
+        ...s,
+        lastResult: {
+          success: false,
+          data: {
+            error: 'OFFLINE',
+            message: 'Offline — connect to the internet to record attendance.',
+          },
+        },
+        isProcessing: false,
+      }));
       return;
     }
 
-    const result = await submitScan(barcode);
-    setState(s => ({ ...s, lastResult: result, isProcessing: false }));
-    processingRef.current = false;
-  }, []);
+    processingRef.current = true;
+    setState((s) => ({ ...s, isProcessing: true }));
 
-  const retryQueued = useCallback(async () => {
-    setState(s => ({ ...s, isProcessing: true }));
-    await processQueue((result) => {
-      setState(s => ({ ...s, lastResult: result }));
-    });
-    const size = await getQueueSize();
-    setState(s => ({ ...s, queueSize: size, isProcessing: false }));
-  }, []);
+    const clientEventId = explicitEventId || makeEventId();
+    const actionHint = state.mode === 'auto' ? undefined : state.mode;
+
+    try {
+      const result = await submitScan(barcode, { clientEventId, action: actionHint });
+      setState((s) => ({ ...s, lastResult: result, isProcessing: false }));
+    } finally {
+      processingRef.current = false;
+    }
+  }, [state.mode]);
 
   const dismissResult = useCallback(() => {
-    setState(s => ({ ...s, lastResult: null }));
+    setState((s) => ({ ...s, lastResult: null }));
   }, []);
 
-  const refreshQueueSize = useCallback(async () => {
-    const size = await getQueueSize();
-    setState(s => ({ ...s, queueSize: size }));
-  }, []);
-
-  useEffect(() => {
-    const handleOnline = () => { refreshQueueSize(); };
-    const handleOffline = () => { refreshQueueSize(); };
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    refreshQueueSize();
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
-
-  return { ...state, handleScan, retryQueued, dismissResult, refreshQueueSize };
+  return { ...state, setMode, handleScan, dismissResult };
 }

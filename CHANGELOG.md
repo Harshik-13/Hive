@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 3 — Frontend Workflow Alignment
+- **Scanner & camera re-arming** (`frontend/src/components/scanner/CameraScanner.tsx`, `frontend/src/hooks/useScanner.ts`, `frontend/src/pages/Scanner.tsx`, `frontend/src/services/scanService.ts`, `frontend/src/services/index.ts`):
+  - Replaced timed 2s pause with frame-absence re-arming (`ABSENCE_REARM_MS = 1200`) and emitted `(barcode, clientEventId)`.
+  - Added `Auto / Entry / Exit` mode toggle (`action?: 'entry' | 'exit'`) and UUID `clientEventId` generation.
+  - Removed `offlineQueue` usage and re-export (returns explicit `OFFLINE` state when `!navigator.onLine`), removed `SUMMARY_REQUIRED` / Force Exit modal, and surfaced `ALREADY_ACTIVE`, `NO_ACTIVE_SESSION`, `IDEMPOTENCY_CONFLICT`, `DUPLICATE_SCAN`, and `idempotentReplay` states.
+- **API client** (`frontend/src/services/apiService.ts`): added `sessionsApi.updateEnrichment(id, { categoryId?, summary? })`, added `closedAt` to `SessionWithDetails` and `verifiedSessions`/`unverifiedSessionCount` to `SessionStats`; removed deprecated `complete`/`review`/`updateCategory`.
+- **Passive student & session history UI** (`StudentDashboard.tsx`, `SessionDetailPage.tsx`, `SessionsPage.tsx`):
+  - Removed student category pre-selection, `"End session"` button, mandatory summary form, faculty review UI, and `Hostel` label.
+  - Added optional `"Work details (optional)"` card (`categoryId` + `summary`, max 500 chars) calling `updateEnrichment`.
+  - Displayed `"Exit not recorded (auto-closed)"` + `closedAt` when `exitTime === null`.
+- **Verification**: `FE_BUILD=0` (`tsc -b && vite build`), `FE_TEST=0` (3/3 files, 15/15 passed).
+
 ### Phase 1–2 CodeRabbit Fixes
 - **Idempotency race lock** (`backend/src/services/scan.ts`): acquires `pg_advisory_xact_lock(hashtext('scan_idem:' || actorId || ':' || clientEventId))` before checking `scan_idempotency_keys` so concurrent identical event IDs serialize cleanly.
 - **Rejection idempotency** (`backend/src/services/scan.ts`): `STUDENT_NOT_FOUND` and `ACCOUNT_INACTIVE` rejections are now persisted via `saveIdempotency` so retries replay the recorded rejection and mismatched payloads conflict.

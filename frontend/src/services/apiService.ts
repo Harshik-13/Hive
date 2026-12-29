@@ -40,7 +40,8 @@ export interface DataResponse<T> {
 export interface SessionWithDetails extends WorkspaceSession {
   studentName?: string;
   studentRoll?: string;
-  categoryName?: string;
+  categoryName?: string | null;
+  closedAt?: string | null;
   hostel?: string;
   machineName?: string;
   reviewStatus?: string;
@@ -52,6 +53,8 @@ export interface SessionWithDetails extends WorkspaceSession {
 
 export interface SessionStats {
   totalSessions: number;
+  verifiedSessions?: number;
+  unverifiedSessionCount?: number;
   activeSessions: number;
   totalDuration: number;
   totalDurationSeconds: number;
@@ -126,10 +129,13 @@ export const sessionsApi = {
     return api(`/api/sessions/stats/${studentId}`);
   },
 
-  async complete(id: number, summary: string, categoryId?: number): Promise<Data<SessionWithDetails>> {
-    return api(`/api/sessions/${id}/complete`, {
+  async updateEnrichment(
+    id: number,
+    payload: { categoryId?: number | null; summary?: string | null }
+  ): Promise<Data<SessionWithDetails>> {
+    return api(`/api/sessions/${id}/enrichment`, {
       method: 'PATCH',
-      body: { summary, ...(categoryId ? { categoryId } : {}) },
+      body: payload,
     });
   },
 
@@ -137,24 +143,10 @@ export const sessionsApi = {
     return api(`/api/sessions/${id}/archive`, { method: 'PATCH' });
   },
 
-  async review(id: number, status: 'approved' | 'rejected', feedback?: string): Promise<Data<SessionWithDetails>> {
-    return api(`/api/sessions/${id}/review`, {
-      method: 'POST',
-      body: { status, ...(feedback ? { feedback } : {}) },
-    });
-  },
-
   async manualExit(id: number, reason: string): Promise<Data<SessionWithDetails>> {
     return api(`/api/sessions/${id}/manual-exit`, {
       method: 'PATCH',
       body: { reason },
-    });
-  },
-
-  async updateCategory(id: number, categoryId: number): Promise<Data<SessionWithDetails>> {
-    return api(`/api/sessions/${id}/category`, {
-      method: 'PATCH',
-      body: { categoryId },
     });
   },
 };
