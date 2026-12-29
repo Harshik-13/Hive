@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 
@@ -34,21 +34,33 @@ export default function RegistrationsPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const [statusTab, setStatusTab] = useState<StatusTab>('pending_approval');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [items, setItems] = useState<RegistrationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<number | null>(null);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const requestIdRef = useRef(0);
 
   const load = useCallback(() => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError('');
-    api<{ data: RegistrationItem[] }>(`/api/registrations?status=${statusTab}&limit=50`)
-      .then((res) => setItems(res.data))
-      .catch(() => setError('Failed to load registrations'))
-      .finally(() => setLoading(false));
-  }, [statusTab]);
+    api<{ data: RegistrationItem[]; pagination?: { totalPages: number } }>(`/api/registrations?status=${statusTab}&page=${page}&limit=50`)
+      .then((res) => {
+        if (requestIdRef.current !== reqId) return;
+        setItems(res.data);
+        setTotalPages(Math.max(1, res.pagination?.totalPages ?? 1));
+      })
+      .catch(() => {
+        if (requestIdRef.current === reqId) setError('Failed to load registrations');
+      })
+      .finally(() => {
+        if (requestIdRef.current === reqId) setLoading(false);
+      });
+  }, [statusTab, page]);
 
   useEffect(() => {
     load();
@@ -100,7 +112,7 @@ export default function RegistrationsPage() {
             role="tab"
             aria-selected={statusTab === t.key}
             className={`hive-chip${statusTab === t.key ? ' active' : ''}`}
-            onClick={() => { setStatusTab(t.key); setRejectingId(null); setRejectReason(''); }}
+            onClick={() => { setStatusTab(t.key); setPage(1); setRejectingId(null); setRejectReason(''); }}
           >
             {t.label}
           </button>
@@ -212,6 +224,30 @@ export default function RegistrationsPage() {
           ))
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, gap: 8 }}>
+          <button
+            type="button"
+            className="hive-chip"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Previous
+          </button>
+          <span style={{ fontSize: 13, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>
+            Page {page} of {totalPages}
+          </span>
+          <button
+            type="button"
+            className="hive-chip"
+            disabled={page >= totalPages || loading}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }

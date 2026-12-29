@@ -182,6 +182,10 @@ router.patch('/registrations/:userId/reject',
            WHERE id = $3`,
           [req.user!.userId, reason, targetUserId]
         );
+        await client.query(
+          "UPDATE students SET status = 'invited' WHERE LOWER(TRIM(email)) = LOWER(TRIM($1)) AND status = 'enrolled'",
+          [user.email]
+        );
 
         await logAuditTx(client, {
           actorType: req.user!.role as 'admin' | 'faculty',
@@ -267,14 +271,21 @@ router.patch('/registrations/:userId/reinstate',
           throw new ConflictError('INVALID_STATUS_TRANSITION', `Cannot reinstate user in status '${user.status}'`);
         }
 
-        await client.query(
-          "UPDATE users SET status = 'active', approved_by = $1, approved_at = COALESCE(approved_at, NOW()) WHERE id = $2",
-          [req.user!.userId, targetUserId]
-        );
-        await client.query(
-          "UPDATE students SET status = 'enrolled' WHERE LOWER(TRIM(email)) = LOWER(TRIM($1))",
+        const stuRes = await client.query(
+          'SELECT id, branch, section, academic_year, profile_completed_at FROM students WHERE LOWER(TRIM(email)) = LOWER(TRIM($1)) FOR UPDATE',
           [user.email]
         );
+        const stu = stuRes.rows[0] as { id: number; branch: string | null; section: string | null; academic_year: number | null; profile_completed_at: string | null } | undefined;
+        const profileComplete = !!(stu?.branch && stu?.section && stu?.academic_year);
+
+        const nextUserStatus = profileComplete ? 'active' : 'profile_incomplete';
+        await client.query(
+          "UPDATE users SET status = $1, approved_by = $2, approved_at = CASE WHEN $1 = 'active' THEN COALESCE(approved_at, NOW()) ELSE approved_at END WHERE id = $3",
+          [nextUserStatus, req.user!.userId, targetUserId]
+        );
+        if (stu && profileComplete) {
+          await client.query("UPDATE students SET status = 'enrolled' WHERE id = $1", [stu.id]);
+        }
 
         await logAuditTx(client, {
           actorType: 'admin',
@@ -282,11 +293,11 @@ router.patch('/registrations/:userId/reinstate',
           action: 'REGISTRATION_REINSTATED',
           entityType: 'USER',
           entityId: targetUserId,
-          details: { email: user.email },
+          details: { email: user.email, nextStatus: nextUserStatus },
           ipAddress: req.ip as string,
         });
 
-        return { userId: targetUserId, status: 'active' };
+        return { userId: targetUserId, status: nextUserStatus };
       });
 
       res.json({ data: result });

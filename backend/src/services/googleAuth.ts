@@ -226,13 +226,14 @@ export async function loginWithGoogleToken(idToken: string, ip?: string): Promis
     );
 
     if (stuMatches.rows.length > 1) {
-      await logAuditTx(client, {
+      const conflictingIds = stuMatches.rows.map((r: { id: number }) => r.id);
+      await logAudit({
         actorType: 'system',
         actorId: null,
         action: 'IDENTITY_CONFLICT_MANUAL_REVIEW',
         entityType: 'STUDENT',
         entityId: null,
-        details: { roll: canonicalRoll, email, conflictingIds: stuMatches.rows.map((r: { id: number }) => r.id) },
+        details: { roll: canonicalRoll, email, conflictingIds },
         ipAddress: ip,
       });
       throw new ConflictError('IDENTITY_CONFLICT', 'Conflicting student records found. Please contact a coordinator for manual review.');
@@ -332,24 +333,36 @@ async function finalizeExistingUserLogin(user: GoogleUserRow, claims: GoogleIdTo
     throw new ForbiddenError('Your account is suspended or deactivated.');
   }
 
-  // Bind google_sub / profile_picture atomically if missing
+  // Reload & lock user inside transaction to prevent stale-status overwrites
   const updatedUser = await withTransaction(async (client) => {
+    const lockedRes = await client.query(`SELECT ${USER_COLS} FROM users WHERE id = $1 FOR UPDATE`, [user.id]);
+    if (lockedRes.rows.length === 0) {
+      throw new UnauthorizedError('INVALID_TOKEN', 'User not found');
+    }
+    let current = lockedRes.rows[0] as GoogleUserRow;
+
+    if (current.status === 'rejected') {
+      throw new ForbiddenError('Your registration request was rejected. Contact a coordinator for details.');
+    }
+    if (current.status === 'suspended' || current.status === 'deactivated') {
+      throw new ForbiddenError('Your account is suspended or deactivated.');
+    }
+
     const sets: string[] = [];
     const params: Array<string | number | null> = [];
     let idx = 1;
 
-    if (!user.google_sub) {
+    if (!current.google_sub) {
       sets.push(`google_sub = $${idx++}`);
       params.push(claims.sub);
     }
-    if (!user.profile_picture && claims.picture) {
+    if (!current.profile_picture && claims.picture) {
       sets.push(`profile_picture = $${idx++}`);
       params.push(claims.picture);
     }
 
-    let current = user;
     if (sets.length > 0) {
-      params.push(user.id);
+      params.push(current.id);
       const upd = await client.query(
         `UPDATE users SET ${sets.join(', ')} WHERE id = $${idx} RETURNING ${USER_COLS}`,
         params
@@ -377,10 +390,12 @@ async function finalizeExistingUserLogin(user: GoogleUserRow, claims: GoogleIdTo
           ? 'pending_approval'
           : 'profile_incomplete';
         const demoted = await client.query(
-          `UPDATE users SET status = $1 WHERE id = $2 RETURNING ${USER_COLS}`,
+          `UPDATE users SET status = $1 WHERE id = $2 AND status = 'active' RETURNING ${USER_COLS}`,
           [nextStatus, current.id]
         );
-        current = demoted.rows[0] as GoogleUserRow;
+        if (demoted.rows.length > 0) {
+          current = demoted.rows[0] as GoogleUserRow;
+        }
       }
 
       await logAuditTx(client, {

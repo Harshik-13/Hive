@@ -127,11 +127,19 @@ describe('Phase 0 — Student Self-Registration, Restricted Onboarding Token & A
     expect(res.status).toBe(200);
     expect(res.body.user.studentId).toBe(existingStudentId);
 
-    // Update profile name & verify session still linked to same student ID
-    await request(app)
+    // Update profile name & verify HTTP 200 + updated fields + session still linked to same student ID
+    const updateRes = await request(app)
       .post('/api/auth/onboarding')
       .set('Authorization', `Bearer ${res.body.token}`)
       .send({ name: 'Updated First Year', branch: 'ECE', section: 'B', academicYear: 1 });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.status).toBe('pending_approval');
+
+    const updatedStu = await db.query('SELECT name, branch, section, academic_year FROM students WHERE id = $1', [existingStudentId]);
+    expect(updatedStu.rows[0].name).toBe('Updated First Year');
+    expect(updatedStu.rows[0].branch).toBe('ECE');
+    expect(updatedStu.rows[0].section).toBe('B');
+    expect(Number(updatedStu.rows[0].academic_year)).toBe(1);
 
     const sessCheck = await db.query('SELECT student_id FROM workspace_sessions WHERE student_id = $1', [existingStudentId]);
     expect(sessCheck.rows.length).toBe(1);

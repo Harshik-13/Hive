@@ -172,10 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const markPendingApproval = useCallback(() => {
+    if (!token || !user || !getAuthToken()) return;
     setRegistrationStatus('pending_approval');
-    if (token && user) {
-      saveToStorage(token, user, tokenScope, 'pending_approval');
-    }
+    saveToStorage(token, user, tokenScope, 'pending_approval');
   }, [token, user, tokenScope]);
 
   const logout = useCallback(() => {

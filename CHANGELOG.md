@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] — 2026-12-29
 
+### Phase 0 CodeRabbit Fixes
+- **Fail-closed token scope** (`backend/src/middleware/auth.ts`): tokens without a recognized `scope` (`'app'` or `'onboarding'`) are now rejected with `401 INVALID_TOKEN` (prevents pre-change student tokens from bypassing pilot approval).
+- **Reject blocks scanning** (`backend/src/routes/registrations.ts`): rejecting a pending registration also downgrades any linked `'enrolled'` student row to `'invited'` inside the same transaction.
+- **Reinstate guards profile completeness** (`backend/src/routes/registrations.ts`): reinstating a suspended student checks `branch`/`section`/`academic_year` before setting `'active'` vs `'profile_incomplete'`.
+- **Conflict audit persistence** (`backend/src/services/googleAuth.ts`): `IDENTITY_CONFLICT_MANUAL_REVIEW` is written via `logAudit` outside the rolled-back transaction so the event survives.
+- **Locked user reload on login** (`backend/src/services/googleAuth.ts`): `finalizeExistingUserLogin` reloads and locks the `users` row with `FOR UPDATE` inside `withTransaction` and guards demotion with `AND status = 'active'`.
+- **Registrations pagination & race guard** (`frontend/src/pages/RegistrationsPage.tsx`): added `page`/`totalPages`/`Previous`/`Next` controls and `requestIdRef` cancellation so stale tab responses cannot overwrite active results.
+- **Accessibility & session safety** (`OnboardingPage.tsx`, `AuthContext.tsx`): linked all labels with `htmlFor`/`id`; guarded `markPendingApproval` against updating state after logout.
+- **Test assertion** (`backend/tests/phase0.onboarding.integration.test.ts`): asserted HTTP 200 and updated profile fields on reused student onboarding.
+- **Verification**: `BE_BUILD=0`, `P0_TEST=0` (4/4), `FE_BUILD=0`, `FE_TEST=0` (15/15).
+
 ### Phase 0 — Student Identity, Self-Registration, Restricted Onboarding Token & Approval
 - **Added `withTransaction(fn)`** (`backend/src/db/pg-adapter.ts`, re-exported from `backend/src/db/index.ts`) using a dedicated `PoolClient`.
 - **Added `logAuditTx(client, entry)`** (`backend/src/services/audit.ts`) so critical audit rows commit/roll back atomically inside transactions.

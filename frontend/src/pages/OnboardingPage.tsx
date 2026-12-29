@@ -115,12 +115,13 @@ export default function OnboardingPage() {
         <form onSubmit={handleSubmit}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Roll number</label>
-              <input value={roll} readOnly className="hive-select" style={{ width: '100%', background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }} />
+              <label htmlFor="onb-roll" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Roll number</label>
+              <input id="onb-roll" value={roll} readOnly className="hive-select" style={{ width: '100%', background: 'var(--surface-alt)', color: 'var(--ink-soft)', fontFamily: 'var(--font-mono)' }} />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Academic year</label>
+              <label htmlFor="onb-year" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Academic year</label>
               <select
+                id="onb-year"
                 value={academicYear}
                 onChange={(e) => setAcademicYear(e.target.value)}
                 className="hive-select"
@@ -136,13 +137,14 @@ export default function OnboardingPage() {
           </div>
 
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Email</label>
-            <input value={email} readOnly className="hive-select" style={{ width: '100%', background: 'var(--surface-alt)', color: 'var(--ink-soft)' }} />
+            <label htmlFor="onb-email" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Email</label>
+            <input id="onb-email" value={email} readOnly className="hive-select" style={{ width: '100%', background: 'var(--surface-alt)', color: 'var(--ink-soft)' }} />
           </div>
 
           <div style={{ marginBottom: 14 }}>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Full name</label>
+            <label htmlFor="onb-name" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Full name</label>
             <input
+              id="onb-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -154,15 +156,15 @@ export default function OnboardingPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Branch</label>
-              <select value={branch} onChange={(e) => setBranch(e.target.value)} className="hive-select" style={{ width: '100%' }}>
+              <label htmlFor="onb-branch" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Branch</label>
+              <select id="onb-branch" value={branch} onChange={(e) => setBranch(e.target.value)} className="hive-select" style={{ width: '100%' }}>
                 <option value="">Select branch</option>
                 {BRANCHES.map((b) => <option key={b} value={b}>{b}</option>)}
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Section</label>
-              <select value={section} onChange={(e) => setSection(e.target.value)} className="hive-select" style={{ width: '100%' }}>
+              <label htmlFor="onb-section" style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--ink-soft)', marginBottom: 4 }}>Section</label>
+              <select id="onb-section" value={section} onChange={(e) => setSection(e.target.value)} className="hive-select" style={{ width: '100%' }}>
                 <option value="">Select section</option>
                 {SECTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>

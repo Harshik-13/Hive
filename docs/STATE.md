@@ -8,7 +8,7 @@ Last updated: 2026-12-29
 
 | Area | Status | Evidence |
 |------|--------|----------|
-| Phase 0 backend (`withTransaction`, `logAuditTx`, schema, OAuth, `/api/registrations`) | `TESTED` | `backend/tests/phase0.onboarding.integration.test.ts` — 4/4 passed on PostgreSQL `workspace_test` |
+| Phase 0 backend (`withTransaction`, `logAuditTx`, schema, OAuth, `/api/registrations`) + CodeRabbit fixes | `TESTED` | `backend/tests/phase0.onboarding.integration.test.ts` — 4/4 passed on PostgreSQL `workspace_test`; all 10 CodeRabbit findings fixed |
 | Backend build (`tsc`) | `TESTED` | Passed (`BE_BUILD=0`) |
 | Frontend build (`tsc -b && vite build`) | `TESTED` | Passed (`FE_BUILD=0`, 2.51s) |
 | Frontend unit tests (`vitest run`) | `TESTED` | 3/3 files, 15/15 passed |

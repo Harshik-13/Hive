@@ -33,12 +33,16 @@ function verifyBearer(req: Request): AuthPayload {
   const token = header.slice(7);
   try {
     const payload = jwt.verify(token, config.jwt.secret) as unknown as TokenPayload;
+    if (payload.scope !== 'app' && payload.scope !== 'onboarding') {
+      throw new UnauthorizedError('INVALID_TOKEN', 'Token is missing required scope — please sign in again');
+    }
     return {
       userId: payload.sub,
       role: payload.type,
-      scope: payload.scope === 'onboarding' ? 'onboarding' : 'app',
+      scope: payload.scope,
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof UnauthorizedError) throw err;
     throw new UnauthorizedError('INVALID_TOKEN', 'The provided token is invalid or expired');
   }
 }
